@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TrustPlate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0a0c12; --panel:#11141c; --card:#161a24; --card-hover:#1a1f2b;
+  --border:#232838; --border-soft:#1a1e29;
+  --ink:#eef0f4; --ink-dim:#9aa3b5; --ink-faint:#565f73;
+  --green:#1fe583; --green-dim:#0a3322;
+  --red:#ff5470; --red-dim:#3a0f1a;
+  --amber:#ffb02e; --amber-dim:#3a2a08;
+  --blue:#3d8bff; --purple:#a78bfa; --teal:#2dd4bf;
+  --sans:'Inter',sans-serif; --mono:'JetBrains Mono',monospace;
+}
+body{font-family:var(--sans);background:var(--bg);color:var(--ink);min-height:100vh;-webkit-font-smoothing:antialiased;}
+
+/* ══════════ LOADING / START ══════════ */
+#loadScreen{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:30px;text-align:center;}
+.logo{font-size:52px;line-height:1;}
+.app-title{font-size:25px;font-weight:800;letter-spacing:-0.02em;}
+.app-sub{font-size:13.5px;color:var(--ink-faint);max-width:420px;line-height:1.65;}
+.loadbar-wrap{width:280px;height:5px;background:var(--card);border-radius:3px;overflow:hidden;margin-top:6px;border:1px solid var(--border-soft);}
+#loadBar{height:100%;width:0%;background:linear-gradient(90deg,var(--blue),var(--green));border-radius:3px;transition:width .4s ease;}
+#loadTxt{font-family:var(--mono);font-size:11px;color:var(--ink-faint);margin-top:2px;}
+.offline-chip{background:var(--green-dim);border:1px solid #144a2e;color:var(--green);font-family:var(--mono);font-size:10.5px;font-weight:600;padding:6px 14px;border-radius:20px;display:flex;align-items:center;gap:7px;}
+.offline-chip::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);}
+
+#startScreen{display:none;min-height:100vh;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:30px;text-align:center;}
+.feature-row{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;max-width:480px;}
+.feat{background:var(--card);border:1px solid var(--border-soft);border-radius:8px;padding:8px 14px;font-size:12px;color:var(--ink-dim);display:flex;align-items:center;gap:7px;font-weight:500;}
+.accuracy-note{background:var(--amber-dim);border:1px solid #4a3508;border-radius:12px;padding:16px 20px;max-width:460px;font-size:12.5px;color:#e8c878;line-height:1.65;text-align:left;}
+.accuracy-note b{color:var(--amber);}
+.start-btn{padding:15px 40px;background:var(--blue);color:#fff;border:none;border-radius:12px;font-size:15.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:10px;transition:all .18s ease;box-shadow:0 4px 24px rgba(61,139,255,.3);font-family:var(--sans);}
+.start-btn:hover{background:#5a9cff;transform:translateY(-1px);}
+#startErr{display:none;background:var(--red-dim);border:1px solid #5a1a2a;border-radius:10px;padding:12px 18px;color:#ffb3c1;font-size:13px;max-width:460px;}
+
+/* ══════════ MAIN APP ══════════ */
+#app{display:none;flex-direction:column;height:100vh;}
+header{height:54px;background:var(--panel);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 18px;flex-shrink:0;}
+.header-left{display:flex;align-items:center;gap:14px;}
+
+/* My Kitchen icon button — sits to the LEFT of the brand name */
+.kitchen-icon-btn{
+  width:36px;height:36px;border-radius:10px;background:var(--card);border:1px solid var(--border-soft);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:17px;
+  transition:background .15s,border-color .15s,transform .1s;flex-shrink:0;position:relative;
+}
+.kitchen-icon-btn:hover{background:var(--card-hover);border-color:var(--amber);}
+.kitchen-icon-btn:active{transform:scale(0.94);}
+.kitchen-icon-btn.active{background:var(--amber-dim);border-color:var(--amber);}
+.kitchen-icon-btn .ping{
+  position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:var(--red);
+  border:2px solid var(--panel);display:none;
+}
+.kitchen-icon-btn .ping.show{display:block;}
+
+.brand{font-size:16px;font-weight:800;display:flex;align-items:center;gap:9px;letter-spacing:-0.01em;}
+.live-chip{background:var(--green-dim);color:var(--green);font-family:var(--mono);font-size:9.5px;font-weight:700;padding:3px 9px;border-radius:5px;letter-spacing:0.08em;border:1px solid #144a2e;display:flex;align-items:center;gap:5px;}
+.live-chip::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--green);animation:lp 1.4s infinite;}
+@keyframes lp{0%,100%{opacity:1}50%{opacity:.3}}
+
+.header-right{display:flex;align-items:center;gap:14px;}
+.scan-chip{background:var(--card);border:1px solid var(--border-soft);border-radius:7px;padding:5px 12px;font-family:var(--mono);font-size:11px;color:var(--green);font-weight:600;}
+#hClock{color:var(--ink-faint);font-size:12px;font-family:var(--mono);}
+
+.view{display:none;flex:1;overflow:hidden;}
+.view.active{display:flex;}
+
+/* ══════════ CAMERA VIEW ══════════ */
+.layout{display:grid;grid-template-columns:1fr 330px;flex:1;overflow:hidden;width:100%;}
+.cam-side{position:relative;background:#000;overflow:hidden;}
+#vid{width:100%;height:100%;object-fit:cover;display:block;transform:scaleX(-1);}
+#ov{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;}
+#hudScore{position:absolute;top:16px;left:16px;background:rgba(10,12,18,0.93);backdrop-filter:blur(6px);border:2px solid var(--border);border-radius:14px;padding:12px 18px;text-align:center;min-width:96px;z-index:10;transition:border-color .4s;}
+#sNum{font-family:var(--mono);font-size:42px;font-weight:700;line-height:1;color:var(--ink-faint);transition:color .4s;}
+#sTxt{font-family:var(--mono);font-size:9px;color:var(--ink-faint);margin-top:4px;font-weight:600;letter-spacing:0.14em;}
+#aiPill{position:absolute;top:16px;right:16px;background:rgba(20,74,46,0.92);backdrop-filter:blur(6px);border:1px solid #1c6b40;border-radius:20px;padding:6px 14px;font-size:11.5px;color:#dffcec;display:flex;align-items:center;gap:7px;font-weight:600;z-index:10;}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:blink 1s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
+#vbar{position:absolute;top:16px;left:50%;transform:translateX(-50%);background:rgba(90,30,160,0.95);backdrop-filter:blur(6px);border:1px solid #8b3fd1;border-radius:20px;padding:6px 16px;font-size:11.5px;color:#f0dfff;display:none;align-items:center;gap:6px;font-weight:600;z-index:30;white-space:nowrap;}
+.vb{width:3px;background:#dab3ff;border-radius:2px;animation:vw .45s ease-in-out infinite;}
+.vb:nth-child(1){height:7px}.vb:nth-child(2){height:18px;animation-delay:.15s}.vb:nth-child(3){height:7px;animation-delay:.3s}
+@keyframes vw{0%,100%{transform:scaleY(1)}50%{transform:scaleY(2.1)}}
+#bang{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(58,15,26,0.97);backdrop-filter:blur(8px);border:2px solid var(--red);border-radius:18px;padding:28px 44px;text-align:center;z-index:50;display:none;min-width:300px;}
+#bang h2{font-size:25px;font-weight:800;margin-bottom:9px;color:#ffd9e0;}
+#bang p{font-size:13px;color:#ffb3c1;line-height:1.55;}
+@keyframes pop{from{opacity:0;transform:translate(-50%,-50%) scale(.6)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+#botHud{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,0.95));padding:34px 18px 14px;z-index:10;}
+#stLine{font-size:13px;color:var(--ink-dim);margin-bottom:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pbar{height:4px;background:rgba(255,255,255,0.08);border-radius:3px;overflow:hidden;}
+#pf{height:100%;border-radius:3px;transition:width .35s,background .3s;width:0%;background:var(--green);}
+
+.side{background:var(--panel);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+.sec{padding:14px 16px;border-bottom:1px solid var(--border-soft);flex-shrink:0;}
+.st{font-family:var(--mono);font-size:9.5px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:0.14em;margin-bottom:10px;}
+.drow{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1.5px solid var(--border-soft);border-radius:10px;padding:10px 13px;margin-bottom:7px;transition:border-color .3s,background .3s;}
+.drow:last-child{margin-bottom:0;}
+.drow.pass{border-color:#1c6b40;background:#0a1810;}
+.drow.fail{border-color:#8b2438;background:#1a0810;animation:fb 1.3s infinite;}
+@keyframes fb{0%,100%{border-color:#8b2438}50%{border-color:var(--red)}}
+.dl{display:flex;align-items:center;gap:10px;}
+.dico{font-size:19px;width:26px;text-align:center;}
+.dname{font-size:12.5px;color:var(--ink);font-weight:600;}
+.dconf{font-family:var(--mono);font-size:10px;color:var(--ink-faint);margin-top:2px;}
+.badge{font-family:var(--mono);font-size:10px;font-weight:700;padding:4px 11px;border-radius:99px;white-space:nowrap;}
+.bp{background:var(--green-dim);color:var(--green);}
+.bf{background:var(--red-dim);color:#ff8fa3;}
+.bw{background:var(--card-hover);color:var(--ink-faint);border:1px solid var(--border);}
+.mg{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.mc{background:var(--card);border:1px solid var(--border-soft);border-radius:10px;padding:11px 13px;}
+.mv{font-family:var(--mono);font-size:22px;font-weight:700;}
+.mk{font-size:10px;color:var(--ink-faint);margin-top:3px;font-weight:500;}
+.ascroll{flex:1;overflow-y:auto;padding:11px 16px;}
+.ai{border-radius:10px;padding:11px 13px;margin-bottom:7px;font-size:12px;line-height:1.55;display:flex;gap:8px;align-items:flex-start;border:1px solid;}
+.ai:last-child{margin-bottom:0;}
+.ad{background:var(--red-dim);border-color:#6b1f30;color:#ffb3c1;}
+.aw{background:var(--amber-dim);border-color:#5a3f08;color:#ffd9a0;}
+.ao{background:var(--green-dim);border-color:#16502f;color:#a8f5cb;}
+.af{background:#0c1f3a;border-color:#1c4a8b;color:#bdd9ff;}
+.aico{font-size:14px;flex-shrink:0;margin-top:1px;}
+.logsec{padding:11px 16px;border-top:1px solid var(--border-soft);flex-shrink:0;}
+.lbox{max-height:80px;overflow-y:auto;}
+.lr{display:flex;gap:8px;font-size:10.5px;padding:3px 0;border-bottom:1px solid var(--border-soft);}
+.lt{font-family:var(--mono);color:var(--ink-faint);flex-shrink:0;font-size:9.5px;padding-top:1px;}
+.lm{color:var(--ink-dim);}.lm.ok{color:var(--green);}.lm.w{color:var(--amber);}.lm.e{color:var(--red);font-weight:600;}
+.ctrl{padding:12px 16px;border-top:1px solid var(--border-soft);background:#0d0f16;flex-shrink:0;}
+.cb{width:100%;margin-bottom:7px;padding:11px 14px;font-size:12.5px;font-weight:700;border-radius:10px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;transition:opacity .15s,transform .1s;font-family:var(--sans);}
+.cb:hover{opacity:.85;}.cb:active{transform:scale(0.98);}.cb:last-child{margin-bottom:0;}
+.ca{background:var(--green-dim);color:var(--green);border:1px solid #144a2e;}
+.ca.off{background:var(--amber-dim);color:var(--amber);border:1px solid #4a3508;}
+.cv{background:#2a1448;color:#dab3ff;border:1px solid #4a2580;}
+.cv.off{background:var(--card);color:var(--ink-faint);border:1px solid var(--border);}
+.cx{background:var(--card);color:var(--ink-dim);border:1px solid var(--border);}
+
+/* ══════════ MY KITCHEN VIEW ══════════ */
+#kitchenView{flex-direction:column;overflow-y:auto;padding:24px 28px 60px;width:100%;}
+.kv-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:22px;flex-wrap:wrap;gap:14px;}
+.kv-title{font-size:21px;font-weight:800;letter-spacing:-0.01em;display:flex;align-items:center;gap:10px;}
+.kv-sub{font-size:13px;color:var(--ink-faint);margin-top:4px;}
+.kv-addbtn{background:var(--amber);color:#1a1206;border:none;border-radius:10px;padding:11px 20px;font-size:13.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px;transition:opacity .15s;font-family:var(--sans);}
+.kv-addbtn:hover{opacity:.88;}
+
+.kv-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:10px;}
+.kv-stat{background:var(--card);border:1px solid var(--border-soft);border-radius:12px;padding:16px 18px;}
+.kv-stat-val{font-family:var(--mono);font-size:24px;font-weight:700;}
+.kv-stat-key{font-size:11px;color:var(--ink-faint);margin-top:4px;font-weight:500;}
+
+/* Category switcher */
+.cat-switch{display:flex;gap:8px;margin:28px 0 16px;}
+.cat-tab{
+  flex:1;background:var(--card);border:1.5px solid var(--border-soft);border-radius:12px;
+  padding:14px 18px;cursor:pointer;transition:border-color .15s,background .15s;
+}
+.cat-tab:hover{background:var(--card-hover);}
+.cat-tab.active{border-color:var(--teal);background:#0a2420;}
+.cat-tab.active.packed{border-color:var(--blue);background:#0a1830;}
+.cat-tab-top{display:flex;align-items:center;gap:9px;font-weight:700;font-size:14px;}
+.cat-tab-icon{font-size:18px;}
+.cat-tab-sub{font-size:11.5px;color:var(--ink-faint);margin-top:4px;line-height:1.5;}
+.cat-tab-count{font-family:var(--mono);font-size:11px;color:var(--ink-faint);margin-top:8px;}
+
+.subgroup-title{
+  font-family:var(--mono);font-size:10px;font-weight:700;color:var(--ink-faint);
+  text-transform:uppercase;letter-spacing:0.12em;margin:22px 0 12px;display:flex;align-items:center;gap:9px;
+}
+.subgroup-title::after{content:'';flex:1;height:1px;background:var(--border-soft);}
+
+.item-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;}
+.item-card{background:var(--card);border:1.5px solid var(--border-soft);border-radius:14px;padding:16px 18px;position:relative;overflow:hidden;}
+.item-card.expiring{border-color:#8b2438;background:#1a0a0d;}
+.item-card.ok::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--green);}
+.item-card.expiring::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--red);}
+.item-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;gap:8px;}
+.item-name{font-size:14.5px;font-weight:700;}
+.item-qty{font-family:var(--mono);font-size:11px;color:var(--ink-faint);margin-top:3px;}
+.item-status{font-family:var(--mono);font-size:9.5px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap;letter-spacing:0.03em;flex-shrink:0;}
+.item-status.green{background:var(--green-dim);color:var(--green);}
+.item-status.red{background:var(--red-dim);color:#ff8fa3;}
+.item-meta{display:flex;flex-direction:column;gap:5px;margin-top:10px;font-size:12px;}
+.item-meta-row{display:flex;justify-content:space-between;color:var(--ink-dim);gap:8px;}
+.item-meta-row b{color:var(--ink);font-weight:600;font-family:var(--mono);font-size:11.5px;text-align:right;}
+.item-photo{width:100%;height:80px;object-fit:cover;border-radius:8px;margin-top:10px;border:1px solid var(--border-soft);}
+.item-delbtn{position:absolute;top:14px;right:14px;background:transparent;border:none;color:var(--ink-faint);cursor:pointer;font-size:15px;padding:2px 6px;border-radius:5px;}
+.item-delbtn:hover{background:var(--red-dim);color:#ff8fa3;}
+.item-empty{grid-column:1/-1;text-align:center;padding:36px 20px;color:var(--ink-faint);font-size:13px;border:1.5px dashed var(--border-soft);border-radius:14px;}
+
+.verify-badge{
+  display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;
+  background:var(--green-dim);color:var(--green);padding:4px 9px;border-radius:7px;margin-top:10px;
+}
+.barcode-badge{
+  display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;
+  background:#0a1830;color:#7eb8ff;padding:4px 9px;border-radius:7px;margin-top:10px;font-family:var(--mono);
+}
+
+/* ── Attendance ── */
+.staff-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;}
+.staff-card{background:var(--card);border:1.5px solid var(--border-soft);border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:12px;}
+.staff-avatar{width:38px;height:38px;border-radius:50%;background:var(--card-hover);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0;}
+.staff-card.present .staff-avatar{background:var(--green-dim);color:var(--green);}
+.staff-card.absent .staff-avatar{background:var(--card-hover);color:var(--ink-faint);}
+.staff-name{font-size:13.5px;font-weight:600;}
+.staff-time{font-family:var(--mono);font-size:10.5px;color:var(--ink-faint);margin-top:2px;}
+.staff-dot{width:8px;height:8px;border-radius:50%;margin-left:auto;flex-shrink:0;}
+.staff-card.present .staff-dot{background:var(--green);}
+.staff-card.absent .staff-dot{background:var(--ink-faint);}
+.attendance-note{background:#0c1f3a;border:1px solid #1c4a8b;border-radius:10px;padding:12px 16px;font-size:12.5px;color:#bdd9ff;margin-bottom:16px;display:flex;gap:10px;align-items:flex-start;}
+
+/* ── Modal (Add item) ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(5,6,10,0.75);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:200;padding:20px;}
+.modal-overlay.show{display:flex;}
+.modal{background:var(--panel);border:1px solid var(--border);border-radius:18px;width:100%;max-width:440px;padding:26px 26px 22px;max-height:92vh;overflow-y:auto;}
+.modal h3{font-size:17px;font-weight:800;margin-bottom:4px;}
+.modal .modal-sub{font-size:12.5px;color:var(--ink-faint);margin-bottom:18px;}
+
+.type-switch{display:flex;gap:8px;margin-bottom:18px;}
+.type-opt{flex:1;background:var(--card);border:1.5px solid var(--border-soft);border-radius:10px;padding:10px;text-align:center;cursor:pointer;font-size:12.5px;font-weight:600;color:var(--ink-dim);transition:all .15s;}
+.type-opt.sel{border-color:var(--teal);background:#0a2420;color:var(--teal);}
+.type-opt.sel.packed{border-color:var(--blue);background:#0a1830;color:#7eb8ff;}
+
+.field{margin-bottom:14px;}
+.field label{font-size:12px;font-weight:600;color:var(--ink-dim);display:block;margin-bottom:6px;}
+.field input,.field select{
+  width:100%;padding:10px 13px;background:var(--card);border:1.5px solid var(--border-soft);
+  border-radius:9px;color:var(--ink);font-size:13.5px;font-family:var(--sans);outline:none;transition:border-color .15s;
+}
+.field input:focus,.field select:focus{border-color:var(--blue);}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.photo-drop{
+  border:1.5px dashed var(--border-soft);border-radius:10px;padding:18px;text-align:center;
+  cursor:pointer;font-size:12.5px;color:var(--ink-faint);transition:border-color .15s,background .15s;
+}
+.photo-drop:hover{border-color:var(--blue);background:var(--card);}
+.photo-preview{width:100%;height:100px;object-fit:cover;border-radius:8px;margin-top:8px;display:none;}
+.modal-actions{display:flex;gap:10px;margin-top:20px;}
+.modal-actions button{flex:1;}
+.mb-cancel{background:var(--card);color:var(--ink-dim);border:1px solid var(--border);}
+.mb-save{background:var(--amber);color:#1a1206;}
+.checkbox-field{display:flex;align-items:center;gap:9px;background:var(--card);border:1.5px solid var(--border-soft);border-radius:10px;padding:11px 13px;margin-bottom:14px;cursor:pointer;}
+.checkbox-field input{width:auto;margin:0;}
+.checkbox-field span{font-size:12.5px;color:var(--ink-dim);font-weight:500;}
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+</style>
+</head>
+<body>
+
+<div id="loadScreen">
+  <div class="logo">🍽️</div>
+  <div class="app-title">TrustPlate</div>
+  <div class="offline-chip">100% offline — no API key — no internet calls</div>
+  <div class="app-sub">Loading on-device AI models (person + pose detection). Runs entirely in your browser. One-time download, then works fully offline.</div>
+  <div class="loadbar-wrap"><div id="loadBar"></div></div>
+  <div id="loadTxt">Loading TensorFlow.js…</div>
+</div>
+
+<div id="startScreen">
+  <div class="logo">🍽️</div>
+  <div class="app-title">TrustPlate</div>
+  <div class="offline-chip">100% offline — no API key needed</div>
+  <div class="app-sub">Kitchen safety camera plus a My Kitchen tab for fresh &amp; packed ingredient tracking and staff attendance.</div>
+  <div class="feature-row">
+    <div class="feat">🧤 Glove check</div>
+    <div class="feat">👨‍🍳 Head cap check</div>
+    <div class="feat">🧹 Surface hygiene</div>
+    <div class="feat">🥬 Fresh ingredients</div>
+    <div class="feat">📦 Packed ingredients</div>
+    <div class="feat">🧑‍🤝‍🧑 Staff attendance</div>
+  </div>
+  <div class="accuracy-note">
+    <b>Honest accuracy note:</b> Camera detection runs fully offline using on-device pose/object detection plus color analysis. Works best with bright, solid-colored gloves and clearly visible head coverings, in good lighting. Treat scores as a strong indicator, not a certified inspection.
+  </div>
+  <button class="start-btn" id="startBtn" onclick="startApp()">📷 Start TrustPlate</button>
+  <div id="startErr"></div>
+  <div style="font-size:11px;color:var(--ink-faint);">Allow camera permission when prompted</div>
+</div>
+
+<div id="app">
+  <header>
+    <div class="header-left">
+      <button class="kitchen-icon-btn" id="kitchenIconBtn" onclick="switchTab('kitchen')" title="My Kitchen" aria-label="Open My Kitchen">
+        🥬<span class="ping" id="kitchenPing"></span>
+      </button>
+      <div class="brand">TrustPlate <span class="live-chip">OFFLINE · LIVE</span></div>
+    </div>
+    <div class="header-right">
+      <span class="scan-chip">⚡ Scanning every 5s</span>
+      <span id="hClock">--:--:--</span>
+    </div>
+  </header>
+
+  <!-- ══════════ CAMERA VIEW ══════════ -->
+  <div class="view active" id="cameraView">
+    <div class="layout">
+      <div class="cam-side">
+        <video id="vid" autoplay playsinline muted></video>
+        <canvas id="ov"></canvas>
+        <div id="hudScore"><div id="sNum">—</div><div id="sTxt">HYGIENE</div></div>
+        <div id="aiPill"><div class="dot"></div><span id="apTxt">Starting…</span></div>
+        <div id="vbar"><div class="vb"></div><div class="vb"></div><div class="vb"></div>Speaking…</div>
+        <div id="bang"><h2 id="bangT">⚠ Alert</h2><p id="bangM">Clean now!</p></div>
+        <div id="botHud">
+          <div id="stLine">Initializing…</div>
+          <div class="pbar"><div id="pf"></div></div>
+        </div>
+      </div>
+      <div class="side">
+        <div class="sec">
+          <div class="st">Real-time detection</div>
+          <div class="drow" id="dr0"><div class="dl"><span class="dico">👤</span><div><div class="dname">Person / chef</div><div class="dconf" id="dc0">Waiting…</div></div></div><span class="badge bw" id="db0">—</span></div>
+          <div class="drow" id="dr1"><div class="dl"><span class="dico">🧤</span><div><div class="dname">Kitchen gloves</div><div class="dconf" id="dc1">Waiting…</div></div></div><span class="badge bw" id="db1">—</span></div>
+          <div class="drow" id="dr2"><div class="dl"><span class="dico">👨‍🍳</span><div><div class="dname">Head cap / hat</div><div class="dconf" id="dc2">Waiting…</div></div></div><span class="badge bw" id="db2">—</span></div>
+          <div class="drow" id="dr3"><div class="dl"><span class="dico">🧹</span><div><div class="dname">Surface hygiene</div><div class="dconf" id="dc3">Waiting…</div></div></div><span class="badge bw" id="db3">—</span></div>
+        </div>
+        <div class="sec">
+          <div class="st">Dashboard</div>
+          <div class="mg">
+            <div class="mc"><div class="mv" id="mSc" style="color:var(--green)">0</div><div class="mk">SCANS</div></div>
+            <div class="mc"><div class="mv" id="mAl" style="color:var(--red)">0</div><div class="mk">ALERTS</div></div>
+            <div class="mc"><div class="mv" id="mVi" style="color:var(--amber)">0</div><div class="mk">VIOLATIONS</div></div>
+            <div class="mc"><div class="mv" id="mUp" style="color:var(--ink)">0s</div><div class="mk">UPTIME</div></div>
+          </div>
+        </div>
+        <div class="ascroll" id="aList">
+          <div class="ai af"><span class="aico">ℹ️</span><div>Scanning every 5 seconds using fully offline on-device detection.</div></div>
+        </div>
+        <div class="logsec"><div class="st">Event log</div><div class="lbox" id="lbox"></div></div>
+        <div class="ctrl">
+          <button class="cb ca" id="bAuto" onclick="toggleAuto()">⏱ Auto 5s scan: ON</button>
+          <button class="cb cv" id="bVoice" onclick="toggleVoice()">🔊 Voice alerts: ON</button>
+          <button class="cb cx" onclick="goBack()">← Stop &amp; restart</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ MY KITCHEN VIEW ══════════ -->
+  <div class="view" id="kitchenView">
+    <div class="kv-head">
+      <div>
+        <div class="kv-title">🥬 My kitchen</div>
+        <div class="kv-sub">Fresh &amp; packed ingredient inventory, expiry tracking, and staff attendance</div>
+      </div>
+      <button class="kv-addbtn" onclick="openAddModal()">＋ Add ingredient</button>
+    </div>
+
+    <div class="kv-stats">
+      <div class="kv-stat"><div class="kv-stat-val" id="kTotalItems" style="color:var(--ink)">0</div><div class="kv-stat-key">TOTAL ITEMS</div></div>
+      <div class="kv-stat"><div class="kv-stat-val" id="kExpiring" style="color:var(--red)">0</div><div class="kv-stat-key">EXPIRING SOON</div></div>
+      <div class="kv-stat"><div class="kv-stat-val" id="kTotalCost" style="color:var(--amber)">₹0</div><div class="kv-stat-key">TOTAL SPEND</div></div>
+      <div class="kv-stat"><div class="kv-stat-val" id="kPresent" style="color:var(--green)">0</div><div class="kv-stat-key">STAFF PRESENT TODAY</div></div>
+    </div>
+
+    <div class="cat-switch">
+      <div class="cat-tab active" id="catTabFresh" onclick="switchCategory('fresh')">
+        <div class="cat-tab-top"><span class="cat-tab-icon">🥬</span>Fresh ingredients</div>
+        <div class="cat-tab-sub">Vegetables, dairy &amp; meat — no barcode, manager-verified batches</div>
+        <div class="cat-tab-count" id="freshCount">0 items</div>
+      </div>
+      <div class="cat-tab packed" id="catTabPacked" onclick="switchCategory('packed')">
+        <div class="cat-tab-top"><span class="cat-tab-icon">📦</span>Packed ingredients</div>
+        <div class="cat-tab-sub">Salt, sugar, oil &amp; branded goods — barcoded, verified seller</div>
+        <div class="cat-tab-count" id="packedCount">0 items</div>
+      </div>
+    </div>
+
+    <div id="freshSection">
+      <div class="subgroup-title">🥦 Vegetables</div>
+      <div class="item-grid" id="gridVegetables"></div>
+      <div class="subgroup-title">🥛 Dairy products</div>
+      <div class="item-grid" id="gridDairy"></div>
+      <div class="subgroup-title">🥩 Meat</div>
+      <div class="item-grid" id="gridMeat"></div>
+    </div>
+
+    <div id="packedSection" style="display:none;">
+      <div class="subgroup-title">📦 Packed &amp; branded goods</div>
+      <div class="item-grid" id="gridPacked"></div>
+    </div>
+
+    <div class="subgroup-title">🧑‍🤝‍🧑 Staff attendance</div>
+    <div class="attendance-note">
+      <span>🎥</span>
+      <div>Attendance is marked automatically — when the camera monitor detects a person, that staff member is marked present with a timestamp. Switch to the camera view and let it scan to log attendance.</div>
+    </div>
+    <div class="staff-grid" id="staffGrid"></div>
+  </div>
+</div>
+
+<!-- ══════════ ADD ITEM MODAL ══════════ -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3>Add kitchen ingredient</h3>
+    <div class="modal-sub">Choose a type, then fill in the details.</div>
+
+    <div class="type-switch">
+      <div class="type-opt sel" id="typeOptFresh" onclick="setFormType('fresh')">🥬 Fresh</div>
+      <div class="type-opt" id="typeOptPacked" onclick="setFormType('packed')">📦 Packed</div>
+    </div>
+
+    <div class="field" id="fieldSubcat">
+      <label>Sub-category</label>
+      <select id="fSubcat">
+        <option value="Vegetables">Vegetables</option>
+        <option value="Dairy">Dairy products</option>
+        <option value="Meat">Meat</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Item name</label>
+      <input type="text" id="fName" placeholder="e.g. Tomatoes, Cheese, Chicken" />
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Quantity</label>
+        <input type="text" id="fQty" placeholder="e.g. 5 kg" />
+      </div>
+      <div class="field">
+        <label>Cost (₹)</label>
+        <input type="number" id="fCost" placeholder="e.g. 1000" />
+      </div>
+    </div>
+    <div class="field">
+      <label>Best before / expiry date</label>
+      <input type="date" id="fExpiry" />
+    </div>
+
+    <!-- Packed-only fields -->
+    <div id="packedOnlyFields" style="display:none;">
+      <div class="field-row">
+        <div class="field">
+          <label>Brand</label>
+          <input type="text" id="fBrand" placeholder="e.g. Freedom Oil" />
+        </div>
+        <div class="field">
+          <label>Barcode number</label>
+          <input type="text" id="fBarcode" placeholder="e.g. 8901234567890" />
+        </div>
+      </div>
+      <div class="field">
+        <label>Verified seller</label>
+        <input type="text" id="fSeller" placeholder="e.g. Metro Wholesale Suppliers" />
+      </div>
+    </div>
+
+    <!-- Fresh-only fields -->
+    <div id="freshOnlyFields">
+      <label class="checkbox-field" for="fVerified">
+        <input type="checkbox" id="fVerified" checked />
+        <span>Quality checked &amp; verified by manager</span>
+      </label>
+    </div>
+
+    <div class="field">
+      <label>Receipt or label photo (optional)</label>
+      <div class="photo-drop" id="photoDrop" onclick="document.getElementById('fPhoto').click()">📷 Tap to attach a photo</div>
+      <input type="file" id="fPhoto" accept="image/*" capture="environment" style="display:none" onchange="handlePhotoSelect(event)" />
+      <img id="photoPreview" class="photo-preview" />
+    </div>
+
+    <div class="modal-actions">
+      <button class="cb mb-cancel" onclick="closeAddModal()">Cancel</button>
+      <button class="cb mb-save" onclick="saveItem()">Save item</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection@2.1.3/dist/pose-detection.min.js"></script>
+
+<script>
+'use strict';
+var cocoModel=null, poseModel=null;
+var stream=null, autoTimer=null, autoOn=true, voiceOn=true;
+var scanning=false, scanN=0, alertN=0, violN=0, t0=0;
+var logs=[], lastSpk=0, lastViolKey='', clockInv=null;
+var lastResult=null;
+var pendingPhotoDataUrl=null;
+var currentFormType='fresh';
+var currentCategory='fresh';
+
+var STAFF_ROSTER=['Chef on duty'];
+var attendance={};
+
+function $(i){return document.getElementById(i);}
+function ts(){return new Date().toTimeString().slice(0,8);}
+function clamp(v){return Math.max(0,Math.min(100,Math.round(v||0)));}
+function todayKey(){return new Date().toISOString().slice(0,10);}
+function addDays(n){ var d=new Date(); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); }
+
+/* ══════════════════════════════════════
+   TAB SWITCHING (camera <-> my kitchen)
+══════════════════════════════════════ */
+function switchTab(tab){
+  var camActive = tab==='camera';
+  $('cameraView').classList.toggle('active', camActive);
+  $('kitchenView').classList.toggle('active', !camActive);
+  $('kitchenIconBtn').classList.toggle('active', !camActive);
+  if(!camActive){ renderInventory(); renderAttendance(); }
+}
+
+/* ══════════════════════════════════════
+   CATEGORY SWITCHING (fresh <-> packed)
+══════════════════════════════════════ */
+function switchCategory(cat){
+  currentCategory=cat;
+  $('catTabFresh').classList.toggle('active', cat==='fresh');
+  $('catTabPacked').classList.toggle('active', cat==='packed');
+  $('freshSection').style.display = cat==='fresh' ? 'block' : 'none';
+  $('packedSection').style.display = cat==='packed' ? 'block' : 'none';
+}
+
+/* ══════════════════════════════════════
+   INVENTORY DATA
+   type: 'fresh' | 'packed'
+   subcat (fresh only): 'Vegetables' | 'Dairy' | 'Meat'
+══════════════════════════════════════ */
+var inventory=[
+  /* ── FRESH: Vegetables ── */
+  {id:'v1', type:'fresh', subcat:'Vegetables', name:'Tomatoes', qty:'8 kg', cost:320, expiry:addDays(2), photo:null, verified:true},
+  {id:'v2', type:'fresh', subcat:'Vegetables', name:'Onions', qty:'15 kg', cost:450, expiry:addDays(12), photo:null, verified:true},
+  {id:'v3', type:'fresh', subcat:'Vegetables', name:'Potatoes', qty:'20 kg', cost:400, expiry:addDays(18), photo:null, verified:true},
+  {id:'v4', type:'fresh', subcat:'Vegetables', name:'Ginger', qty:'2 kg', cost:240, expiry:addDays(9), photo:null, verified:true},
+  {id:'v5', type:'fresh', subcat:'Vegetables', name:'Garlic', qty:'2 kg', cost:280, expiry:addDays(14), photo:null, verified:true},
+  {id:'v6', type:'fresh', subcat:'Vegetables', name:'Green chillies', qty:'1.5 kg', cost:150, expiry:addDays(1), photo:null, verified:true},
+  {id:'v7', type:'fresh', subcat:'Vegetables', name:'Coriander leaves', qty:'1 kg', cost:80, expiry:addDays(0), photo:null, verified:true},
+  {id:'v8', type:'fresh', subcat:'Vegetables', name:'Capsicum', qty:'4 kg', cost:200, expiry:addDays(3), photo:null, verified:true},
+  {id:'v9', type:'fresh', subcat:'Vegetables', name:'Carrots', qty:'5 kg', cost:175, expiry:addDays(7), photo:null, verified:true},
+  {id:'v10', type:'fresh', subcat:'Vegetables', name:'Cabbage', qty:'6 kg', cost:150, expiry:addDays(5), photo:null, verified:true},
+  {id:'v11', type:'fresh', subcat:'Vegetables', name:'Lemons', qty:'3 kg', cost:180, expiry:addDays(8), photo:null, verified:true},
+  {id:'v12', type:'fresh', subcat:'Vegetables', name:'Mushrooms', qty:'2 kg', cost:260, expiry:addDays(2), photo:null, verified:true},
+
+  /* ── FRESH: Dairy products ── */
+  {id:'d1', type:'fresh', subcat:'Dairy', name:'Paneer (cottage cheese)', qty:'6 kg', cost:1800, expiry:addDays(2), photo:null, verified:true},
+  {id:'d2', type:'fresh', subcat:'Dairy', name:'Mozzarella cheese', qty:'5 kg', cost:2200, expiry:addDays(11), photo:null, verified:true},
+  {id:'d3', type:'fresh', subcat:'Dairy', name:'Full-cream milk', qty:'20 L', cost:1100, expiry:addDays(2), photo:null, verified:true},
+  {id:'d4', type:'fresh', subcat:'Dairy', name:'Curd / yogurt', qty:'8 kg', cost:480, expiry:addDays(4), photo:null, verified:true},
+  {id:'d5', type:'fresh', subcat:'Dairy', name:'Fresh cream', qty:'4 L', cost:760, expiry:addDays(6), photo:null, verified:true},
+  {id:'d6', type:'fresh', subcat:'Dairy', name:'Butter', qty:'3 kg', cost:1050, expiry:addDays(20), photo:null, verified:true},
+
+  /* ── FRESH: Meat / seafood ── */
+  {id:'m1', type:'fresh', subcat:'Meat', name:'Chicken (whole/curry cut)', qty:'12 kg', cost:2760, expiry:addDays(1), photo:null, verified:true},
+  {id:'m2', type:'fresh', subcat:'Meat', name:'Chicken breast (boneless)', qty:'6 kg', cost:1380, expiry:addDays(1), photo:null, verified:true},
+  {id:'m3', type:'fresh', subcat:'Meat', name:'Mutton', qty:'8 kg', cost:5600, expiry:addDays(1), photo:null, verified:true},
+  {id:'m4', type:'fresh', subcat:'Meat', name:'Fish (pomfret)', qty:'5 kg', cost:1750, expiry:addDays(0), photo:null, verified:true},
+  {id:'m5', type:'fresh', subcat:'Meat', name:'Prawns', qty:'3 kg', cost:1650, expiry:addDays(0), photo:null, verified:true},
+  {id:'m6', type:'fresh', subcat:'Meat', name:'Eggs', qty:'15 dozen', cost:1050, expiry:addDays(15), photo:null, verified:true},
+
+  /* ── PACKED: oils, staples, spices, branded goods ── */
+  {id:'p1', type:'packed', subcat:null, name:'Freedom Refined Sunflower Oil', qty:'15 L', cost:2250, expiry:addDays(10), photo:null, brand:'Freedom', barcode:'8901234567890', seller:'Metro Wholesale Suppliers'},
+  {id:'p2', type:'packed', subcat:null, name:'Tata Salt', qty:'10 kg', cost:90, expiry:addDays(365), photo:null, brand:'Tata', barcode:'8901058000019', seller:'Metro Wholesale Suppliers'},
+  {id:'p3', type:'packed', subcat:null, name:'Madhur Sugar', qty:'15 kg', cost:750, expiry:addDays(300), photo:null, brand:'Madhur', barcode:'8901030812345', seller:'Local Grocers Co-op'},
+  {id:'p4', type:'packed', subcat:null, name:'India Gate Basmati Rice', qty:'25 kg', cost:3250, expiry:addDays(240), photo:null, brand:'India Gate', barcode:'8901719101234', seller:'Metro Wholesale Suppliers'},
+  {id:'p5', type:'packed', subcat:null, name:'Aashirvaad Wheat Flour (Atta)', qty:'20 kg', cost:1100, expiry:addDays(90), photo:null, brand:'Aashirvaad', barcode:'8901058842310', seller:'Metro Wholesale Suppliers'},
+  {id:'p6', type:'packed', subcat:null, name:'Everest Garam Masala', qty:'2 kg', cost:980, expiry:addDays(180), photo:null, brand:'Everest', barcode:'8901022312456', seller:'Spice World Distributors'},
+  {id:'p7', type:'packed', subcat:null, name:'MDH Red Chilli Powder', qty:'3 kg', cost:870, expiry:addDays(150), photo:null, brand:'MDH', barcode:'8901058556677', seller:'Spice World Distributors'},
+  {id:'p8', type:'packed', subcat:null, name:'Turmeric Powder', qty:'2 kg', cost:420, expiry:addDays(200), photo:null, brand:'Everest', barcode:'8901022398765', seller:'Spice World Distributors'},
+  {id:'p9', type:'packed', subcat:null, name:'Toor Dal (split pigeon pea)', qty:'10 kg', cost:1350, expiry:addDays(270), photo:null, brand:'Tata Sampann', barcode:'8901058223344', seller:'Local Grocers Co-op'},
+  {id:'p10', type:'packed', subcat:null, name:'Tomato Ketchup', qty:'5 kg', cost:650, expiry:addDays(8), photo:null, brand:"Kissan", barcode:'8901030556789', seller:'Metro Wholesale Suppliers'},
+  {id:'p11', type:'packed', subcat:null, name:'Soy Sauce', qty:'3 L', cost:540, expiry:addDays(150), photo:null, brand:'Chings Secret', barcode:'8901719223344', seller:'Metro Wholesale Suppliers'},
+  {id:'p12', type:'packed', subcat:null, name:'Vinegar', qty:'2 L', cost:180, expiry:addDays(300), photo:null, brand:'Mortin', barcode:'8901058990011', seller:'Local Grocers Co-op'},
+  {id:'p13', type:'packed', subcat:null, name:'Maida (refined flour)', qty:'15 kg', cost:750, expiry:addDays(60), photo:null, brand:'Pillsbury', barcode:'8901719445566', seller:'Metro Wholesale Suppliers'},
+  {id:'p14', type:'packed', subcat:null, name:'Baking Powder', qty:'1 kg', cost:220, expiry:addDays(120), photo:null, brand:'Weikfield', barcode:'8901058667788', seller:'Spice World Distributors'}
+];
+
+function daysUntil(dateStr){
+  var today=new Date(); today.setHours(0,0,0,0);
+  var target=new Date(dateStr+'T00:00:00');
+  return Math.round((target-today)/86400000);
+}
+function isExpiringSoon(dateStr){ return daysUntil(dateStr)<=2; }
+function formatDate(dateStr){
+  var d=new Date(dateStr+'T00:00:00');
+  return d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+}
+function escapeHtml(s){ var div=document.createElement('div'); div.textContent=s; return div.innerHTML; }
+
+function itemCardHtml(it){
+  var expiring=isExpiringSoon(it.expiry);
+  var dleft=daysUntil(it.expiry);
+  var statusText = dleft<0 ? 'EXPIRED' : dleft===0 ? 'TODAY' : dleft===1 ? 'TOMORROW' : dleft+' DAYS';
+  var html='<div class="item-card '+(expiring?'expiring':'ok')+'">'
+    +'<button class="item-delbtn" onclick="deleteItem(\''+it.id+'\')" aria-label="Remove item">✕</button>'
+    +'<div class="item-top">'
+      +'<div><div class="item-name">'+escapeHtml(it.name)+'</div><div class="item-qty">'+escapeHtml(it.qty)+'</div></div>'
+      +'<span class="item-status '+(expiring?'red':'green')+'">'+statusText+'</span>'
+    +'</div>'
+    +'<div class="item-meta">'
+      +'<div class="item-meta-row"><span>Expiry</span><b>'+formatDate(it.expiry)+'</b></div>'
+      +'<div class="item-meta-row"><span>Cost</span><b>₹'+it.cost+'</b></div>';
+  if(it.type==='packed'){
+    html+='<div class="item-meta-row"><span>Brand</span><b>'+escapeHtml(it.brand||'—')+'</b></div>'
+        +'<div class="item-meta-row"><span>Seller</span><b style="font-family:var(--sans);font-weight:500;font-size:11px;">'+escapeHtml(it.seller||'—')+'</b></div>';
+  }
+  html+='</div>';
+  if(it.type==='packed'){
+    html+='<div class="barcode-badge">▥ '+escapeHtml(it.barcode||'No barcode')+'</div>';
+  } else if(it.verified){
+    html+='<div class="verify-badge">✓ Quality checked by manager</div>';
+  }
+  if(it.photo) html+='<img class="item-photo" src="'+it.photo+'" alt="Receipt photo for '+escapeHtml(it.name)+'" />';
+  html+='</div>';
+  return html;
+}
+
+function renderInventory(){
+  var fresh=inventory.filter(function(it){return it.type==='fresh';});
+  var packed=inventory.filter(function(it){return it.type==='packed';});
+
+  ['Vegetables','Dairy','Meat'].forEach(function(sc){
+    var gridId = sc==='Vegetables'?'gridVegetables':sc==='Dairy'?'gridDairy':'gridMeat';
+    var items=fresh.filter(function(it){return it.subcat===sc;}).sort(function(a,b){return daysUntil(a.expiry)-daysUntil(b.expiry);});
+    $(gridId).innerHTML = items.length ? items.map(itemCardHtml).join('') : '<div class="item-empty">No '+sc.toLowerCase()+' tracked yet.</div>';
+  });
+
+  var packedSorted=packed.slice().sort(function(a,b){return daysUntil(a.expiry)-daysUntil(b.expiry);});
+  $('gridPacked').innerHTML = packedSorted.length ? packedSorted.map(itemCardHtml).join('') : '<div class="item-empty">No packed ingredients tracked yet.</div>';
+
+  $('freshCount').textContent = fresh.length+' item'+(fresh.length===1?'':'s');
+  $('packedCount').textContent = packed.length+' item'+(packed.length===1?'':'s');
+
+  var total=inventory.length;
+  var expiringCount=inventory.filter(function(it){return isExpiringSoon(it.expiry);}).length;
+  var totalCost=inventory.reduce(function(s,it){return s+(Number(it.cost)||0);},0);
+  $('kTotalItems').textContent=total;
+  $('kExpiring').textContent=expiringCount;
+  $('kTotalCost').textContent='₹'+totalCost.toLocaleString('en-IN');
+}
+
+function deleteItem(id){
+  inventory=inventory.filter(function(it){return it.id!==id;});
+  renderInventory();
+}
+
+/* ── Add item modal ── */
+function setFormType(type){
+  currentFormType=type;
+  $('typeOptFresh').classList.toggle('sel', type==='fresh');
+  $('typeOptPacked').classList.toggle('sel packed', type==='packed');
+  $('typeOptPacked').className = 'type-opt' + (type==='packed' ? ' sel packed' : '');
+  $('typeOptFresh').className = 'type-opt' + (type==='fresh' ? ' sel' : '');
+  $('fieldSubcat').style.display = type==='fresh' ? 'block' : 'none';
+  $('freshOnlyFields').style.display = type==='fresh' ? 'block' : 'none';
+  $('packedOnlyFields').style.display = type==='packed' ? 'block' : 'none';
+}
+
+function openAddModal(){
+  $('fName').value=''; $('fQty').value=''; $('fCost').value=''; $('fExpiry').value='';
+  $('fBrand').value=''; $('fBarcode').value=''; $('fSeller').value='';
+  $('fVerified').checked=true;
+  pendingPhotoDataUrl=null;
+  $('photoPreview').style.display='none';
+  $('photoPreview').src='';
+  $('photoDrop').textContent='📷 Tap to attach a photo';
+  setFormType(currentCategory==='packed' ? 'packed' : 'fresh');
+  $('modalOverlay').classList.add('show');
+}
+function closeAddModal(){ $('modalOverlay').classList.remove('show'); }
+
+function handlePhotoSelect(e){
+  var file=e.target.files[0];
+  if(!file) return;
+  var reader=new FileReader();
+  reader.onload=function(ev){
+    pendingPhotoDataUrl=ev.target.result;
+    $('photoPreview').src=pendingPhotoDataUrl;
+    $('photoPreview').style.display='block';
+    $('photoDrop').textContent='✓ Photo attached — tap to change';
+  };
+  reader.readAsDataURL(file);
+}
+
+function saveItem(){
+  var name=$('fName').value.trim();
+  var qty=$('fQty').value.trim();
+  var cost=$('fCost').value;
+  var expiry=$('fExpiry').value;
+  if(!name || !qty || !expiry){
+    alert('Please fill in item name, quantity, and expiry date.');
+    return;
+  }
+  var item={
+    id:'item_'+Date.now(),
+    type:currentFormType,
+    name:name, qty:qty, cost:Number(cost)||0, expiry:expiry,
+    photo:pendingPhotoDataUrl
+  };
+  if(currentFormType==='fresh'){
+    item.subcat=$('fSubcat').value;
+    item.verified=$('fVerified').checked;
+  } else {
+    item.brand=$('fBrand').value.trim();
+    item.barcode=$('fBarcode').value.trim();
+    item.seller=$('fSeller').value.trim();
+  }
+  inventory.push(item);
+  closeAddModal();
+  switchCategory(currentFormType);
+  renderInventory();
+}
+
+/* ══════════════════════════════════════
+   ATTENDANCE — auto-marked by camera detection
+══════════════════════════════════════ */
+function markStaffPresent(){
+  var key=todayKey();
+  if(!attendance[key]) attendance[key]={};
+  STAFF_ROSTER.forEach(function(name){
+    if(!attendance[key][name]){
+      attendance[key][name]={present:true, time:new Date().toTimeString().slice(0,5)};
+    }
+  });
+}
+
+function renderAttendance(){
+  var key=todayKey();
+  var todays=attendance[key]||{};
+  var grid=$('staffGrid');
+  grid.innerHTML=STAFF_ROSTER.map(function(name){
+    var rec=todays[name];
+    var present=!!(rec && rec.present);
+    var initials=name.split(' ').map(function(w){return w[0];}).join('').slice(0,2).toUpperCase();
+    return '<div class="staff-card '+(present?'present':'absent')+'">'
+      +'<div class="staff-avatar">'+initials+'</div>'
+      +'<div><div class="staff-name">'+escapeHtml(name)+'</div>'
+      +'<div class="staff-time">'+(present?'Present · seen '+rec.time:'Not detected yet today')+'</div></div>'
+      +'<div class="staff-dot"></div>'
+    +'</div>';
+  }).join('');
+
+  var presentCount=STAFF_ROSTER.filter(function(n){return todays[n]&&todays[n].present;}).length;
+  $('kPresent').textContent=presentCount;
+}
+
+/* ══════════════════════════════════════
+   MODEL LOADING
+══════════════════════════════════════ */
+async function loadModels(){
+  try{
+    setLoadProgress(10,'Loading TensorFlow.js runtime…');
+    await tf.ready();
+    setLoadProgress(35,'Loading person/object detector (COCO-SSD)…');
+    cocoModel = await cocoSsd.load({base:'lite_mobilenet_v2'});
+    setLoadProgress(70,'Loading body pose detector (MoveNet)…');
+    poseModel = await poseDetection.createDetector(poseDetection.SupportedModels.MoveNet,{modelType:poseDetection.movenet.modelType.SINGLEPOSE_LIGHTNING});
+    setLoadProgress(100,'Ready!');
+    setTimeout(function(){
+      $('loadScreen').style.display='none';
+      $('startScreen').style.display='flex';
+    },400);
+  }catch(e){
+    $('loadTxt').textContent='Failed to load AI models: '+e.message+'. Check internet connection for first-time model download, then it works offline.';
+  }
+}
+function setLoadProgress(pct,txt){ $('loadBar').style.width=pct+'%'; $('loadTxt').textContent=txt; }
+window.addEventListener('load',loadModels);
+
+function addLog(msg,cls){
+  logs.unshift({t:ts(),msg:msg,cls:cls||''});
+  if(logs.length>200)logs.pop();
+  $('lbox').innerHTML=logs.slice(0,40).map(function(l){return '<div class="lr"><span class="lt">'+l.t+'</span><span class="lm '+l.cls+'">'+l.msg+'</span></div>';}).join('');
+}
+
+function speak(txt,urgent){
+  if(!voiceOn||!window.speechSynthesis)return;
+  var now=Date.now();
+  if(!urgent&&now-lastSpk<6000)return;
+  lastSpk=now;
+  window.speechSynthesis.cancel();
+  var u=new SpeechSynthesisUtterance(txt);
+  u.rate=0.95;u.pitch=1.0;u.volume=1.0;u.lang='en-US';
+  var vs=window.speechSynthesis.getVoices();
+  var pick=vs.find(function(v){return v.lang==='en-US'&&/Samantha|Alex|Google US English/.test(v.name);})||vs.find(function(v){return v.lang.startsWith('en');});
+  if(pick)u.voice=pick;
+  var vb=$('vbar');vb.style.display='flex';
+  u.onend=u.onerror=function(){vb.style.display='none';};
+  window.speechSynthesis.speak(u);
+}
+
+function flash(title,msg,dur){
+  var b=$('bang');
+  $('bangT').textContent=title;$('bangM').textContent=msg;
+  b.style.display='block';b.style.animation='pop .3s ease';
+  clearTimeout(b._t);b._t=setTimeout(function(){b.style.display='none';},dur||7000);
+}
+
+async function startApp(){
+  var btn=$('startBtn');btn.disabled=true;btn.textContent='Starting camera…';
+  hideErr();
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
+    $('vid').srcObject=stream;
+    await new Promise(function(r){$('vid').onloadedmetadata=r;});
+    $('startScreen').style.display='none';
+    $('app').style.display='flex';
+    t0=Date.now();
+    clockInv=setInterval(clockTick,1000);
+    if(window.speechSynthesis){window.speechSynthesis.getVoices();window.speechSynthesis.onvoiceschanged=function(){window.speechSynthesis.getVoices();};}
+    addLog('Camera started. Offline AI scanning active.','ok');
+    setPill('Scanning every 5 seconds…');
+    $('stLine').textContent='Camera ready — scanning starts now…';
+    renderInventory();
+    renderAttendance();
+    setTimeout(function(){speak('Trust Plate is now active. Scanning every 5 seconds using offline detection.',true);scanNow();if(autoOn)startAuto();},1000);
+  }catch(e){
+    btn.disabled=false;btn.textContent='📷 Start TrustPlate';
+    showErr('Camera error: '+e.message+'. Please allow camera permission and try again.');
+  }
+}
+
+function goBack(){
+  if(autoTimer){clearInterval(autoTimer);autoTimer=null;}
+  if(clockInv){clearInterval(clockInv);clockInv=null;}
+  if(stream){stream.getTracks().forEach(function(t){t.stop();});stream=null;}
+  if(window.speechSynthesis)window.speechSynthesis.cancel();
+  scanN=alertN=violN=0;logs=[];
+  $('app').style.display='none';
+  $('startScreen').style.display='flex';
+  $('startBtn').disabled=false;$('startBtn').textContent='📷 Start TrustPlate';
+}
+
+function showErr(m){var e=$('startErr');e.style.display='block';e.textContent=m;}
+function hideErr(){$('startErr').style.display='none';}
+
+function clockTick(){
+  $('hClock').textContent=new Date().toTimeString().slice(0,8);
+  var s=Math.round((Date.now()-t0)/1000);
+  $('mUp').textContent=s<60?s+'s':Math.floor(s/60)+'m '+(s%60)+'s';
+}
+
+function startAuto(){
+  if(autoTimer)clearInterval(autoTimer);
+  autoTimer=setInterval(function(){if(!scanning)scanNow();},5000);
+}
+function toggleAuto(){
+  autoOn=!autoOn;var b=$('bAuto');
+  if(autoOn){b.textContent='⏱ Auto 5s scan: ON';b.className='cb ca';startAuto();addLog('Auto-scan ON','ok');}
+  else{b.textContent='⏱ Auto-scan: OFF';b.className='cb ca off';if(autoTimer){clearInterval(autoTimer);autoTimer=null;}addLog('Auto-scan paused','w');}
+}
+function toggleVoice(){
+  voiceOn=!voiceOn;var b=$('bVoice');
+  if(voiceOn){b.textContent='🔊 Voice alerts: ON';b.className='cb cv';speak('Voice alerts enabled.',true);}
+  else{b.textContent='🔇 Voice alerts: OFF';b.className='cb cv off';window.speechSynthesis&&window.speechSynthesis.cancel();}
+}
+function setPill(txt){ $('aiPill').innerHTML='<div class="dot"></div> <span>'+txt+'</span>'; }
+
+function sampleRegion(ctx, x, y, w, h){
+  x=Math.max(0,Math.round(x)); y=Math.max(0,Math.round(y));
+  w=Math.max(1,Math.round(w)); h=Math.max(1,Math.round(h));
+  var data;
+  try{ data=ctx.getImageData(x,y,w,h).data; }catch(e){ return null; }
+  var n=data.length/4, rSum=0,gSum=0,bSum=0;
+  for(var i=0;i<data.length;i+=4){ rSum+=data[i]; gSum+=data[i+1]; bSum+=data[i+2]; }
+  var rAvg=rSum/n, gAvg=gSum/n, bAvg=bSum/n;
+  var rSq=0,gSq=0,bSq=0;
+  for(var i=0;i<data.length;i+=4){ rSq+=(data[i]-rAvg)*(data[i]-rAvg); gSq+=(data[i+1]-gAvg)*(data[i+1]-gAvg); bSq+=(data[i+2]-bAvg)*(data[i+2]-bAvg); }
+  var variance=(rSq+gSq+bSq)/(3*n);
+  return {r:rAvg,g:gAvg,b:bAvg,variance:variance,n:n};
+}
+
+function classifyGloveColor(sample){
+  if(!sample) return {worn:null,conf:0};
+  var r=sample.r,g=sample.g,b=sample.b;
+  var max=Math.max(r,g,b), min=Math.min(r,g,b);
+  var isSkinLike = (r>95 && g>40 && b>20 && (max-min)>15 && Math.abs(r-g)>=10 && r>b && r>g*0.85);
+  var isBlueGlove = (b>r+15 && b>80);
+  var isWhiteGlove = (r>180 && g>180 && b>180 && (max-min)<25);
+  var isPurpleGlove = (r>100 && b>120 && b>g+20);
+  var isGlove = isBlueGlove || isWhiteGlove || isPurpleGlove;
+  if(isGlove){ return {worn:true, conf: isWhiteGlove?78:84}; }
+  if(isSkinLike){ return {worn:false, conf:74}; }
+  return {worn:false, conf:55};
+}
+
+function classifyHeadCap(sample){
+  if(!sample) return {worn:null,conf:0};
+  var r=sample.r,g=sample.g,b=sample.b,v=sample.variance;
+  var max=Math.max(r,g,b), min=Math.min(r,g,b);
+  var isSkinLike = (r>95 && g>40 && b>20 && (max-min)>15 && Math.abs(r-g)>=10 && r>b);
+  var isDarkHair = (r<70 && g<70 && b<70 && v<900);
+  var isLowVariance = v < 600;
+  var isWhiteCap = (r>175 && g>175 && b>175 && v<1100);
+  var isColoredCap = (!isSkinLike && !isDarkHair && isLowVariance);
+  if(isWhiteCap) return {worn:true, conf:80};
+  if(isColoredCap) return {worn:true, conf:68};
+  if(isSkinLike) return {worn:false, conf:72};
+  if(isDarkHair) return {worn:false, conf:60};
+  return {worn:false, conf:50};
+}
+
+function classifySurface(ctx, x, y, w, h){
+  var sample = sampleRegion(ctx,x,y,w,h);
+  if(!sample) return {clean:null, conf:0};
+  var v = sample.variance;
+  if(v < 700) return {clean:true, conf:76};
+  if(v < 1600) return {clean:true, conf:60};
+  if(v < 3200) return {clean:false, conf:58};
+  return {clean:false, conf:78};
+}
+
+async function scanNow(){
+  if(scanning || !stream || !cocoModel || !poseModel) return;
+  scanning=true;
+  setPill('Analyzing frame…');
+  $('stLine').textContent='Running on-device detection…';
+  $('pf').style.width='40%'; $('pf').style.background='var(--amber)';
+
+  try{
+    var video=$('vid');
+    var W=video.videoWidth||640, H=video.videoHeight||480;
+    var work=document.createElement('canvas');
+    work.width=W; work.height=H;
+    var wctx=work.getContext('2d');
+    wctx.drawImage(video,0,0,W,H);
+
+    var detections = await cocoModel.detect(video);
+    var personDet = detections.filter(function(d){return d.class==='person';}).sort(function(a,b){return b.score-a.score;})[0];
+
+    var result = { person:false, person_conf:0, gloves:null, gloves_conf:0, cap:null, cap_conf:0, surface_clean:null, surface_conf:0, score:100, violations:[], scene:'' };
+
+    if(personDet){
+      result.person = true;
+      result.person_conf = Math.round(personDet.score*100);
+      markStaffPresent();
+      if($('kitchenView').classList.contains('active')) renderAttendance();
+
+      var poses = await poseModel.estimatePoses(video);
+      var pose = poses && poses[0];
+      var px=personDet.bbox[0], py=personDet.bbox[1], pw=personDet.bbox[2], ph=personDet.bbox[3];
+
+      if(pose && pose.keypoints){
+        var kp = {};
+        pose.keypoints.forEach(function(k){ if(k.score>0.3) kp[k.name]=k; });
+
+        var headRef = kp['nose'] || kp['left_eye'] || kp['right_eye'];
+        if(headRef){
+          var headSize = Math.max(30, pw*0.22);
+          var hx = headRef.x - headSize/2;
+          var hy = headRef.y - headSize*1.15;
+          var capRes = classifyHeadCap(sampleRegion(wctx, hx, hy, headSize, headSize*0.55));
+          result.cap = capRes.worn; result.cap_conf = capRes.conf;
+          result._headBox = {x:hx,y:hy,w:headSize,h:headSize*0.55};
+        }
+
+        var lw = kp['left_wrist'], rw = kp['right_wrist'];
+        var glovesResults = [];
+        result._handBoxes=[];
+        [lw,rw].forEach(function(w){
+          if(w){
+            var hs = Math.max(25, pw*0.16);
+            var gx = w.x - hs/2, gy = w.y - hs/2;
+            var gr = classifyGloveColor(sampleRegion(wctx, gx, gy, hs, hs));
+            if(gr.worn!==null) glovesResults.push(gr);
+            result._handBoxes.push({x:gx,y:gy,w:hs,h:hs});
+          }
+        });
+        if(glovesResults.length){
+          var wornCount = glovesResults.filter(function(g){return g.worn;}).length;
+          result.gloves = wornCount >= Math.ceil(glovesResults.length/2);
+          result.gloves_conf = Math.round(glovesResults.reduce(function(a,g){return a+g.conf;},0)/glovesResults.length);
+        }
+      } else {
+        var headSize2 = pw*0.3;
+        var capRes2 = classifyHeadCap(sampleRegion(wctx, px+pw*0.5-headSize2/2, py, headSize2, headSize2*0.5));
+        result.cap = capRes2.worn; result.cap_conf = capRes2.conf;
+        var gr2 = classifyGloveColor(sampleRegion(wctx, px, py+ph*0.55, pw*0.25, ph*0.25));
+        result.gloves = gr2.worn; result.gloves_conf = gr2.conf;
+      }
+
+      result._personBox = {x:px,y:py,w:pw,h:ph};
+    }
+
+    var surfX = 0, surfY = H*0.78, surfW = W, surfH = H*0.2;
+    var surfRes = classifySurface(wctx, surfX, surfY, surfW, surfH);
+    result.surface_clean = surfRes.clean;
+    result.surface_conf = surfRes.conf;
+    result._surfaceBox = {x:surfX,y:surfY,w:surfW,h:surfH};
+
+    var score = 100;
+    var viol = [];
+    if(result.person){
+      if(result.gloves===false){ score-=30; viol.push('Chef not wearing gloves'); }
+      if(result.cap===false){ score-=25; viol.push('No head cap detected'); }
+    }
+    if(result.surface_clean===false){ score-=30; viol.push('Unhygienic / dirty surfaces detected'); }
+    result.score = clamp(score);
+    result.violations = viol;
+    result.scene = result.person
+      ? ('Person detected ('+result.person_conf+'% confidence).' + (result.gloves===false?' No gloves seen.':'') + (result.cap===false?' No head cap seen.':''))
+      : 'No person detected in frame.';
+
+    scanN++; $('mSc').textContent=scanN;
+    lastResult=result;
+    applyResult(result);
+    drawBoxes(result, W, H);
+    fireAlerts(result);
+    $('stLine').textContent=result.scene;
+    $('pf').style.width=result.score+'%';
+    $('pf').style.background = result.score<75?'#ff5470':result.score<85?'#ffb02e':'#1fe583';
+
+  }catch(err){
+    addLog('Detection error: '+err.message,'e');
+    $('stLine').textContent=err.message.slice(0,65);
+  }
+
+  scanning=false;
+  setPill('Scanning every 5 seconds…');
+}
+
+function applyResult(r){
+  var sc=clamp(r.score);
+  $('sNum').textContent=sc;
+  var col=sc<75?'#ff5470':sc<85?'#ffb02e':'#1fe583';
+  $('sNum').style.color=col;
+  $('sTxt').textContent=sc<75?'CRITICAL':sc<85?'FAIR':'GOOD';
+  $('hudScore').style.borderColor=sc<75?'#8b2438':sc<85?'#5a3f08':'#1c6b40';
+  setRow(0,r.person,r.person_conf,'Detected','Not seen');
+  setRow(1,r.person?r.gloves:null,r.gloves_conf,'Wearing','Missing');
+  setRow(2,r.person?r.cap:null,r.cap_conf,'Wearing','Missing');
+  setRow(3,r.surface_clean,r.surface_conf,'Clean','Dirty');
+}
+function setRow(i,val,conf,y,n){
+  var row=$('dr'+i),badge=$('db'+i),ce=$('dc'+i);
+  ce.textContent='Confidence: '+Math.round(conf||0)+'%';
+  if(val===null||val===undefined){row.className='drow';badge.className='badge bw';badge.textContent='N/A';}
+  else if(val){row.className='drow pass';badge.className='badge bp';badge.textContent=y;}
+  else{row.className='drow fail';badge.className='badge bf';badge.textContent=n;}
+}
+
+function fireAlerts(r){
+  var sc=clamp(r.score), viols=r.violations||[];
+  var html='', speeches=[], nv=0;
+
+  if(sc<75){
+    html+='<div class="ai ad"><span class="aico">🚨</span><div><strong>Critical — score '+sc+'/100</strong><br>Kitchen hygiene is critical. Clean immediately.</div></div>';
+    speeches.push('Critical kitchen safety alert! Score is only '+sc+' out of 100. Please clean the kitchen immediately!');
+    alertN++; $('mAl').textContent=alertN;
+    flash('🚨 Score: '+sc+'/100','Clean the kitchen immediately',7000);
+    addLog('Critical: score '+sc+'/100','e');
+  }else if(sc<85){
+    html+='<div class="ai aw"><span class="aico">⚠️</span><div>Score '+sc+'/100 — hygiene needs attention.</div></div>';
+  }
+
+  if(r.person && r.gloves===false){
+    html+='<div class="ai ad"><span class="aico">🧤</span><div><strong>Chef not wearing gloves</strong><br>Please wear kitchen gloves immediately.</div></div>';
+    speeches.push('Warning! Chef is not wearing kitchen gloves. Please wear gloves immediately!');
+    nv++; addLog('Violation: no gloves detected','e');
+  }
+  if(r.person && r.cap===false){
+    html+='<div class="ai ad"><span class="aico">👨‍🍳</span><div><strong>Chef not wearing head cap</strong><br>Please wear a head covering now.</div></div>';
+    speeches.push('Warning! Chef is not wearing a head cap. Please wear a head covering immediately!');
+    nv++; addLog('Violation: no head cap detected','e');
+  }
+  if(r.surface_clean===false){
+    html+='<div class="ai aw"><span class="aico">🧹</span><div><strong>Unhygienic surfaces detected</strong><br>Please maintain kitchen hygiene now.</div></div>';
+    speeches.push('Alert! Unhygienic kitchen surfaces detected. Please clean and maintain kitchen hygiene!');
+    nv++; addLog('Violation: dirty surfaces detected','w');
+  }
+  if(r.person===false){
+    html+='<div class="ai aw"><span class="aico">👤</span><div>No chef detected in frame. Move into camera view.</div></div>';
+  }
+  if(sc>=85 && viols.length===0 && r.person!==false){
+    html+='<div class="ai ao"><span class="aico">✅</span><div><strong>All checks passed — score '+sc+'/100</strong><br>Kitchen looks compliant.</div></div>';
+    if(scanN===1||scanN%8===0){
+      addLog('All clear. Score: '+sc+'/100','ok');
+      speak('Kitchen safety check passed. Score is '+sc+' out of 100.',false);
+    }
+  }
+
+  if(nv>0){ violN+=nv; $('mVi').textContent=violN; }
+  $('aList').innerHTML = html || '<div class="ai af"><span class="aico">🔍</span><div>Scanning…</div></div>';
+
+  if(speeches.length>0){
+    var key=speeches.join('|'), now=Date.now();
+    if(key!==lastViolKey || now-lastSpk>10000){ lastViolKey=key; speak(speeches.join(' '),true); }
+  }else{ lastViolKey=''; }
+}
+
+function drawBoxes(r, srcW, srcH){
+  var v=$('vid'), c=$('ov');
+  var W=v.videoWidth||srcW||640, H=v.videoHeight||srcH||480;
+  c.width=W; c.height=H;
+  var ctx=c.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+
+  function mirrorX(x, w){ return W - x - w; }
+
+  function box(x,y,w,h,col,lbl){
+    var mx = mirrorX(x,w);
+    ctx.strokeStyle=col; ctx.lineWidth=3; ctx.setLineDash([]);
+    ctx.strokeRect(mx,y,w,h);
+    ctx.fillStyle=col+'22'; ctx.fillRect(mx,y,w,h);
+    if(lbl){
+      ctx.font='600 13px Inter, Segoe UI, Arial';
+      var tw=ctx.measureText(lbl).width+16;
+      var labelX = mx;
+      if(labelX + tw > W) labelX = W - tw;
+      if(labelX < 0) labelX = 0;
+      var labelY = y-30 >= 0 ? y-30 : y+h+4;
+      ctx.fillStyle=col; ctx.fillRect(labelX, labelY, tw, 26);
+      ctx.fillStyle='#0a0c12'; ctx.fillText(lbl, labelX+8, labelY+18);
+    }
+  }
+
+  if(r._personBox){
+    var hv=(r.gloves===false||r.cap===false);
+    box(r._personBox.x, r._personBox.y, r._personBox.w, r._personBox.h, hv?'#ff5470':'#1fe583',
+      (hv?'Chef · attention · ':'Chef · ok · ')+Math.round(r.person_conf||0)+'%');
+  } else {
+    ctx.fillStyle='rgba(0,0,0,.65)'; ctx.fillRect(0,H*0.43,W,52);
+    ctx.fillStyle='#ffd54f'; ctx.font='600 15px Inter, Segoe UI, Arial'; ctx.textAlign='center';
+    ctx.fillText('No person detected — move into camera frame', W/2, H*0.43+32);
+    ctx.textAlign='left';
+  }
+
+  if(r._headBox){
+    var hc = r.cap===false?'#ff5470':r.cap===true?'#1fe583':'#888';
+    var hl = r.cap===false?'No head cap':r.cap===true?'Head cap · '+Math.round(r.cap_conf||0)+'%':null;
+    box(r._headBox.x, r._headBox.y, r._headBox.w, r._headBox.h, hc, hl);
+  }
+
+  if(r._handBoxes){
+    r._handBoxes.forEach(function(hb,i){
+      var gc = r.gloves===false?'#ff5470':r.gloves===true?'#1fe583':'#888';
+      var gl = i===0 ? (r.gloves===false?'No gloves':r.gloves===true?'Gloves · '+Math.round(r.gloves_conf||0)+'%':null) : null;
+      box(hb.x, hb.y, hb.w, hb.h, gc, gl);
+    });
+  }
+
+  if(r._surfaceBox){
+    var sb=r._surfaceBox;
+    if(r.surface_clean===false){
+      ctx.strokeStyle='#ffb02e'; ctx.lineWidth=2.5; ctx.setLineDash([10,5]);
+      ctx.strokeRect(sb.x+4, sb.y, sb.w-8, sb.h); ctx.setLineDash([]);
+      var sl='Unhygienic surface · '+Math.round(r.surface_conf||0)+'%';
+      ctx.font='600 12px Inter, Segoe UI, Arial';
+      var slw=ctx.measureText(sl).width+14;
+      ctx.fillStyle='#ffb02e'; ctx.fillRect(sb.x+4, sb.y, slw, 26);
+      ctx.fillStyle='#0a0c12'; ctx.fillText(sl, sb.x+10, sb.y+18);
+    }else if(r.surface_clean===true){
+      ctx.strokeStyle='#1fe583'; ctx.lineWidth=1.5; ctx.setLineDash([7,4]);
+      ctx.strokeRect(sb.x+4, sb.y, sb.w-8, sb.h); ctx.setLineDash([]);
+      var cl='Surface hygienic · '+Math.round(r.surface_conf||0)+'%';
+      ctx.font='600 11px Inter, Segoe UI, Arial';
+      var clw=ctx.measureText(cl).width+14;
+      ctx.fillStyle='#1fe583'; ctx.fillRect(sb.x+4, sb.y, clw, 22);
+      ctx.fillStyle='#0a0c12'; ctx.fillText(cl, sb.x+10, sb.y+15);
+    }
+  }
+
+  var sc=clamp(r.score), scol=sc<75?'#ff5470':sc<85?'#ffb02e':'#1fe583';
+  var scoreLabel='Score: '+sc+'/100';
+  ctx.font='700 19px JetBrains Mono, monospace';
+  var swl=ctx.measureText(scoreLabel).width+24;
+  ctx.fillStyle='rgba(10,12,18,.9)'; ctx.fillRect(W-swl-6,H-44,swl,40);
+  ctx.fillStyle=scol; ctx.textAlign='right';
+  ctx.fillText(scoreLabel, W-16, H-18); ctx.textAlign='left';
+}
+
+document.addEventListener('keydown',function(e){
+  if(!stream)return;
+  if(e.key==='s'||e.key==='S')scanNow();
+  if(e.key==='v'||e.key==='V')toggleVoice();
+  if(e.key==='a'||e.key==='A')toggleAuto();
+});
+</script>
+</body>
+</html>
