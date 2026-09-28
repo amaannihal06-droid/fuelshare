@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>FuelShare — Share the Ride, Share the Fuel</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Syne:wght@700;800;900&display=swap" rel="stylesheet"/>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f0f5ff; color: #0f1f3d; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+img { max-width: 100%; display: block; }
+a { text-decoration: none; color: inherit; }
+button { font-family: inherit; cursor: pointer; border: none; background: none; }
+input, select { font-family: inherit; }
+
+:root {
+  --blue:#1a6fe8; --blue-dark:#1250c4; --blue-light:#e8f1fd; --blue-glow:rgba(26,111,232,0.2);
+  --green:#0ea96a; --green-light:#e6faf3;
+  --navy:#0f1f3d; --gray:#64748b; --gray-light:#f1f5f9; --gray-mid:#e2e8f0;
+  --white:#ffffff; --pink:#e8186d; --pink-light:#fdf0f6; --gold:#f59e0b;
+  --shadow-sm:0 2px 8px rgba(15,31,61,0.06);
+  --shadow-md:0 8px 24px rgba(15,31,61,0.10);
+  --shadow-lg:0 20px 60px rgba(15,31,61,0.14);
+  --r-sm:10px; --r-md:16px; --r-lg:24px; --r-xl:32px;
+}
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--gray-light); }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+
+/* ══════════════════════════════
+   AUTH MODAL OVERLAY
+══════════════════════════════ */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 2000;
+  background: rgba(10,20,50,0.7);
+  backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.3s;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+
+.auth-modal {
+  background: var(--white); border-radius: var(--r-xl);
+  width: 100%; max-width: 520px;
+  max-height: 90vh; overflow-y: auto;
+  box-shadow: var(--shadow-lg);
+  transform: translateY(30px) scale(0.97);
+  transition: transform 0.35s cubic-bezier(.22,.68,0,1.2);
+  position: relative;
+}
+.modal-overlay.open .auth-modal { transform: translateY(0) scale(1); }
+
+.modal-close {
+  position: absolute; top: 16px; right: 16px; z-index: 10;
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--gray-light); color: var(--gray);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem; transition: all 0.2s; cursor: pointer;
+  border: none;
+}
+.modal-close:hover { background: var(--gray-mid); color: var(--navy); }
+
+/* Modal header */
+.modal-header {
+  padding: 32px 32px 0;
+  display: flex; align-items: center; gap: 14px;
+}
+.modal-logo { height: 48px; width: auto; }
+.modal-title-wrap {}
+.modal-title { font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 900; color: var(--navy); line-height: 1; }
+.modal-subtitle { font-size: 0.82rem; color: var(--gray); margin-top: 4px; font-weight: 500; }
+
+/* Tab switcher inside modal */
+.modal-tabs {
+  display: flex; gap: 4px; margin: 24px 32px 0;
+  background: var(--gray-light); border-radius: var(--r-md);
+  padding: 4px;
+}
+.modal-tab {
+  flex: 1; padding: 11px; text-align: center;
+  border-radius: 11px; font-weight: 700; font-size: 0.875rem;
+  cursor: pointer; color: var(--gray); transition: all 0.2s; user-select: none;
+}
+.modal-tab.active { background: var(--white); color: var(--blue); box-shadow: var(--shadow-sm); }
+
+/* Form body */
+.modal-body { padding: 20px 32px 32px; }
+.form-panel { display: none; }
+.form-panel.active { display: block; animation: fadeUp 0.3s ease; }
+@keyframes fadeUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+
+/* Section label inside form */
+.form-section-label {
+  font-size: 0.72rem; font-weight: 800; color: var(--blue);
+  text-transform: uppercase; letter-spacing: 0.8px;
+  margin: 18px 0 10px; display: flex; align-items: center; gap: 6px;
+}
+.form-section-label::before { content:''; width:16px; height:2px; background:var(--blue); border-radius:2px; }
+
+/* Form grid */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-grid.full { grid-template-columns: 1fr; }
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-group.span2 { grid-column: span 2; }
+
+.form-label { font-size: 0.78rem; font-weight: 700; color: var(--navy); }
+.form-label span { color: #ef4444; }
+
+.form-input, .form-select {
+  border: 1.5px solid var(--gray-mid); border-radius: var(--r-sm);
+  padding: 11px 14px; font-size: 0.88rem; color: var(--navy);
+  background: var(--gray-light); outline: none; transition: all 0.2s;
+  width: 100%;
+}
+.form-input:focus, .form-select:focus {
+  border-color: var(--blue); background: var(--white);
+  box-shadow: 0 0 0 4px rgba(26,111,232,0.08);
+}
+.form-input::placeholder { color: #9ca3af; }
+.form-select { appearance: none; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 36px; }
+
+/* Password field */
+.password-wrap { position: relative; }
+.password-wrap .form-input { padding-right: 44px; }
+.password-toggle { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--gray); cursor: pointer; background: none; border: none; padding: 4px; display: flex; align-items: center; }
+.password-toggle:hover { color: var(--navy); }
+
+/* Role selector */
+.role-selector { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
+.role-option { border: 2px solid var(--gray-mid); border-radius: var(--r-md); padding: 14px; cursor: pointer; text-align: center; transition: all 0.2s; }
+.role-option:hover { border-color: var(--blue); background: var(--blue-light); }
+.role-option.selected { border-color: var(--blue); background: var(--blue-light); }
+.role-option-icon { font-size: 1.5rem; margin-bottom: 6px; }
+.role-option-label { font-weight: 700; font-size: 0.875rem; color: var(--navy); }
+.role-option-desc { font-size: 0.75rem; color: var(--gray); margin-top: 2px; }
+
+/* Conditional fields */
+.conditional-fields { display: none; }
+.conditional-fields.show { display: contents; }
+
+/* Checkbox */
+.checkbox-group { display: flex; align-items: flex-start; gap: 10px; margin-top: 8px; }
+.checkbox-group input[type="checkbox"] { width: 18px; height: 18px; margin-top: 1px; accent-color: var(--blue); cursor: pointer; flex-shrink: 0; }
+.checkbox-label { font-size: 0.82rem; color: var(--gray); line-height: 1.5; }
+.checkbox-label a { color: var(--blue); font-weight: 600; }
+
+/* Submit button */
+.btn-submit {
+  width: 100%; background: linear-gradient(135deg,var(--blue),var(--blue-dark));
+  color: var(--white); font-weight: 800; font-size: 1rem;
+  padding: 15px; border-radius: var(--r-md); margin-top: 20px;
+  transition: all 0.2s; box-shadow: 0 6px 20px var(--blue-glow);
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-submit:hover { transform: translateY(-2px); box-shadow: 0 10px 28px var(--blue-glow); }
+
+/* Divider */
+.form-divider { display: flex; align-items: center; gap: 12px; margin: 16px 0; }
+.form-divider::before, .form-divider::after { content:''; flex:1; height:1px; background:var(--gray-mid); }
+.form-divider span { font-size: 0.78rem; color: var(--gray); font-weight: 600; white-space: nowrap; }
+
+/* Social login */
+.social-login { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.btn-social {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  border: 1.5px solid var(--gray-mid); border-radius: var(--r-sm);
+  padding: 11px; font-weight: 600; font-size: 0.82rem; color: var(--navy);
+  transition: all 0.2s;
+}
+.btn-social:hover { border-color: var(--blue); background: var(--blue-light); color: var(--blue); }
+
+/* Switch text */
+.form-switch { text-align: center; margin-top: 18px; font-size: 0.83rem; color: var(--gray); }
+.form-switch a { color: var(--blue); font-weight: 700; cursor: pointer; }
+
+/* Success state */
+.success-state { text-align: center; padding: 20px 0; }
+.success-icon { width: 72px; height: 72px; border-radius: 50%; background: var(--green-light); display: flex; align-items: center; justify-content: center; font-size: 2rem; margin: 0 auto 16px; }
+.success-title { font-family: 'Syne', sans-serif; font-size: 1.4rem; font-weight: 900; color: var(--navy); margin-bottom: 8px; }
+.success-desc { font-size: 0.9rem; color: var(--gray); line-height: 1.7; }
+
+/* ══════════════════════════════
+   NAVBAR
+══════════════════════════════ */
+.navbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+  background: rgba(255,255,255,0.92); backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(226,232,240,0.8);
+  height: 70px; display: flex; align-items: center;
+  padding: 0 max(24px,5%); transition: box-shadow 0.3s;
+}
+.navbar.scrolled { box-shadow: 0 4px 20px rgba(15,31,61,0.08); }
+.nav-inner { max-width: 1200px; margin: 0 auto; width: 100%; display: flex; align-items: center; gap: 24px; }
+.nav-logo { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.nav-logo img { height: 44px; width: auto; }
+.nav-logo-name { font-family: 'Syne', sans-serif; font-weight: 900; font-size: 1.2rem; color: var(--navy); line-height: 1.1; }
+.nav-logo-name span { color: var(--blue); }
+.nav-logo-tag { font-size: 0.63rem; color: var(--gray); font-weight: 500; }
+.nav-links { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.nav-link { color: var(--gray); font-weight: 600; font-size: 0.875rem; padding: 8px 14px; border-radius: var(--r-sm); transition: all 0.2s; }
+.nav-link:hover { color: var(--navy); background: var(--gray-light); }
+.nav-actions { display: flex; align-items: center; gap: 10px; }
+.btn-nav-login { color: var(--navy); font-weight: 700; font-size: 0.875rem; padding: 9px 18px; border-radius: var(--r-sm); border: 1.5px solid var(--gray-mid); transition: all 0.2s; cursor: pointer; background: var(--white); }
+.btn-nav-login:hover { border-color: var(--blue); color: var(--blue); }
+.btn-nav-signup { background: var(--blue); color: var(--white); font-weight: 700; font-size: 0.875rem; padding: 10px 22px; border-radius: var(--r-sm); box-shadow: 0 4px 14px var(--blue-glow); transition: all 0.2s; cursor: pointer; border: none; }
+.btn-nav-signup:hover { background: var(--blue-dark); transform: translateY(-1px); }
+
+/* User avatar (after login) */
+.user-avatar-btn {
+  display: none; align-items: center; gap: 8px;
+  background: var(--gray-light); border: 1.5px solid var(--gray-mid);
+  border-radius: 50px; padding: 6px 14px 6px 8px;
+  cursor: pointer; transition: all 0.2s;
+}
+.user-avatar-btn:hover { border-color: var(--blue); background: var(--blue-light); }
+.user-av { width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg,var(--blue),var(--blue-dark)); display: flex; align-items: center; justify-content: center; font-size: 0.85rem; color: var(--white); font-weight: 700; }
+.user-av-name { font-size: 0.83rem; font-weight: 700; color: var(--navy); }
+.logout-btn { font-size: 0.75rem; color: var(--gray); font-weight: 600; padding: 2px 8px; border-radius: 50px; background: none; border: none; cursor: pointer; }
+.logout-btn:hover { color: #ef4444; }
+
+.mobile-menu-btn { display: none; flex-direction: column; gap: 5px; padding: 8px; border-radius: 8px; margin-left: auto; cursor: pointer; }
+.mobile-menu-btn span { display: block; width: 22px; height: 2px; background: var(--navy); border-radius: 2px; transition: all 0.3s; }
+.mobile-nav { display: none; position: fixed; top: 70px; left: 0; right: 0; bottom: 0; background: var(--white); z-index: 999; padding: 24px; flex-direction: column; gap: 8px; overflow-y: auto; }
+.mobile-nav.open { display: flex; }
+.mobile-nav-link { color: var(--navy); font-weight: 600; font-size: 1rem; padding: 14px 16px; border-radius: var(--r-sm); border-bottom: 1px solid var(--gray-mid); }
+.mobile-nav-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.btn-mobile-login { text-align: center; color: var(--navy); font-weight: 700; padding: 14px; border-radius: var(--r-md); border: 1.5px solid var(--gray-mid); cursor: pointer; background: var(--white); }
+.btn-mobile-signup { text-align: center; background: var(--blue); color: var(--white); font-weight: 700; padding: 14px; border-radius: var(--r-md); cursor: pointer; border: none; }
+
+/* ══════════════════════════════
+   HERO
+══════════════════════════════ */
+.hero { min-height: 100vh; padding: 120px max(24px,5%) 80px; background: linear-gradient(150deg,#f0f5ff 0%,#e8f1fd 50%,#edf9f4 100%); position: relative; overflow: hidden; }
+.hero-bg1 { position:absolute;top:-200px;right:-150px;width:600px;height:600px;border-radius:50%;background:radial-gradient(circle,rgba(26,111,232,0.07),transparent 70%);pointer-events:none; }
+.hero-bg2 { position:absolute;bottom:-100px;left:-100px;width:500px;height:500px;border-radius:50%;background:radial-gradient(circle,rgba(14,169,106,0.06),transparent 70%);pointer-events:none; }
+.hero-inner { max-width:1200px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;position:relative;z-index:1; }
+.hero-left { animation: fadeUp 0.7s ease both; }
+.hero-right { animation: fadeUp 0.7s 0.15s ease both; }
+
+.live-badge { display:inline-flex;align-items:center;gap:8px;background:var(--white);border:1.5px solid var(--gray-mid);border-radius:50px;padding:7px 16px 7px 10px;font-size:0.78rem;font-weight:700;margin-bottom:24px;box-shadow:var(--shadow-sm); }
+.live-dot { width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(14,169,106,0.2);animation:pulse 2s infinite; }
+@keyframes pulse { 0%,100%{box-shadow:0 0 0 3px rgba(14,169,106,0.2)}50%{box-shadow:0 0 0 6px rgba(14,169,106,0.1)} }
+
+.hero-title { font-family:'Syne',sans-serif;font-size:clamp(2.2rem,5vw,3.8rem);font-weight:900;line-height:1.08;letter-spacing:-1.5px;margin-bottom:18px; }
+.gradient-text { background:linear-gradient(135deg,var(--blue),var(--green));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text; }
+.hero-sub { color:var(--gray);font-size:1.05rem;line-height:1.8;margin-bottom:28px;max-width:460px; }
+.hero-chips { display:flex;flex-wrap:wrap;gap:8px;margin-bottom:28px; }
+.chip { display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:50px;font-size:0.78rem;font-weight:700;border:1.5px solid; }
+.chip-g { background:var(--green-light);border-color:#6ee7c2;color:#047857; }
+.chip-b { background:var(--blue-light);border-color:#93c5fd;color:var(--blue); }
+.chip-p { background:var(--pink-light);border-color:#fbcfe8;color:var(--pink); }
+.chip-v { background:#f5f3ff;border-color:#c4b5fd;color:#6d28d9; }
+.hero-btns { display:flex;gap:12px;flex-wrap:wrap;margin-bottom:28px; }
+.btn-hero-p { display:inline-flex;align-items:center;gap:8px;background:var(--blue);color:var(--white);font-weight:800;font-size:0.95rem;padding:14px 28px;border-radius:var(--r-md);box-shadow:0 8px 24px var(--blue-glow);transition:all 0.25s;cursor:pointer;border:none; }
+.btn-hero-p:hover { background:var(--blue-dark);transform:translateY(-2px); }
+.btn-hero-o { display:inline-flex;align-items:center;gap:8px;background:var(--white);color:var(--navy);font-weight:700;font-size:0.95rem;padding:14px 28px;border-radius:var(--r-md);border:1.5px solid var(--gray-mid);transition:all 0.25s;cursor:pointer; }
+.btn-hero-o:hover { border-color:var(--blue);color:var(--blue);transform:translateY(-2px);box-shadow:var(--shadow-md); }
+.trust-row { display:flex;align-items:center;gap:14px; }
+.trust-avs { display:flex; }
+.trust-av { width:34px;height:34px;border-radius:50%;border:2.5px solid var(--white);margin-left:-10px;display:flex;align-items:center;justify-content:center;font-size:0.9rem;box-shadow:0 2px 8px rgba(0,0,0,0.1); }
+.trust-av:first-child { margin-left:0; }
+.trust-text { font-size:0.82rem;color:var(--gray);font-weight:600; }
+.trust-text strong { color:var(--navy); }
+
+/* Booking card */
+.booking-card { background:var(--white);border-radius:var(--r-lg);box-shadow:var(--shadow-lg),0 0 0 1px rgba(226,232,240,0.6);overflow:hidden; }
+.bc-tabs { display:flex;gap:4px;padding:6px;background:var(--gray-light); }
+.bc-tab { flex:1;padding:12px 8px;text-align:center;border-radius:12px;font-weight:700;font-size:0.87rem;cursor:pointer;color:var(--gray);transition:all 0.2s;user-select:none; }
+.bc-tab.active { background:var(--white);color:var(--blue);box-shadow:0 2px 10px rgba(15,31,61,0.08); }
+.bc-panel { display:none; }
+.bc-panel.active { display:block; }
+.bc-field { display:flex;align-items:center;gap:14px;padding:17px 22px;cursor:pointer;transition:background 0.15s; }
+.bc-field:hover { background:#f7f9ff; }
+.bc-divider { height:1px;background:var(--gray-mid);margin:0 22px; }
+.bc-dot { width:20px;height:20px;border-radius:50%;border:2px solid #c0cad8;flex-shrink:0;background:var(--white);position:relative;transition:all 0.2s; }
+.bc-dot.on { border-color:var(--blue);background:var(--blue); }
+.bc-dot.on::after { content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:7px;height:7px;border-radius:50%;background:var(--white); }
+.bc-icon { color:#9ca3af;flex-shrink:0;display:flex;align-items:center; }
+.bc-fb { flex:1;min-width:0; }
+.bc-lbl { font-size:0.72rem;color:var(--gray);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:3px; }
+.bc-val { font-size:0.95rem;font-weight:700;color:var(--navy); }
+.bc-val.ph { color:#9ca3af;font-weight:500; }
+.swap-btn { background:var(--blue-light);border:none;border-radius:9px;padding:8px 10px;cursor:pointer;color:var(--blue);display:flex;align-items:center;flex-shrink:0;transition:all 0.2s; }
+.swap-btn:hover { background:#c7d9fb;transform:rotate(180deg); }
+.stops-box { padding:10px 22px 12px; }
+.stops-head { font-size:0.72rem;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:0.5px;display:flex;align-items:center;gap:8px;margin-bottom:12px; }
+.new-tag { background:linear-gradient(135deg,#7c3aed,#4f46e5);color:var(--white);font-size:0.65rem;font-weight:800;padding:2px 8px;border-radius:50px; }
+.stop-row { display:flex;align-items:center;gap:10px;margin-bottom:8px; }
+.stop-node { display:flex;flex-direction:column;align-items:center;flex-shrink:0; }
+.stop-circle { width:11px;height:11px;border-radius:50%;background:var(--blue);border:2px solid var(--white);box-shadow:0 0 0 2px var(--blue); }
+.stop-line { width:2px;height:14px;background:var(--gray-mid);border-radius:2px; }
+.stop-input { flex:1;border:1.5px solid var(--gray-mid);border-radius:var(--r-sm);padding:9px 13px;font-size:0.875rem;font-family:inherit;color:var(--navy);background:var(--gray-light);outline:none;transition:all 0.2s; }
+.stop-input:focus { border-color:var(--blue);background:var(--white);box-shadow:0 0 0 4px rgba(26,111,232,0.08); }
+.stop-input::placeholder { color:#9ca3af; }
+.remove-stop-btn { color:#ef4444;font-size:1rem;padding:5px 7px;border-radius:7px;transition:background 0.15s;flex-shrink:0;display:flex;align-items:center; }
+.remove-stop-btn:hover { background:#fee2e2; }
+.add-stop-btn { width:100%;display:flex;align-items:center;justify-content:center;gap:7px;background:none;border:1.5px dashed #93c5fd;color:var(--blue);font-weight:700;font-size:0.82rem;padding:10px;border-radius:var(--r-sm);transition:all 0.2s;margin-top:4px; }
+.add-stop-btn:hover { background:var(--blue-light);border-style:solid; }
+.route-preview-box { margin:6px 22px 8px;background:var(--gray-light);border-radius:var(--r-sm);padding:12px 14px;border:1.5px solid var(--gray-mid);display:none; }
+.route-preview-box.show { display:block; }
+.rp-head { font-size:0.7rem;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px; }
+.rp-row { display:flex;align-items:center;gap:8px;margin-bottom:5px; }
+.rp-row:last-child { margin-bottom:0; }
+.rp-dot { width:9px;height:9px;border-radius:50%;flex-shrink:0; }
+.rp-vline { width:2px;height:14px;background:#c0cad8;margin-left:3px;flex-shrink:0; }
+.rp-lt { font-size:0.82rem;font-weight:600;flex:1; }
+.rp-badge { font-size:0.68rem;font-weight:700;padding:2px 8px;border-radius:50px;margin-left:auto;flex-shrink:0; }
+.bc-cta-btn { width:100%;background:linear-gradient(135deg,var(--blue),var(--blue-dark));color:var(--white);font-weight:800;font-size:1rem;padding:18px 22px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:all 0.2s;border:none;letter-spacing:0.3px; }
+.bc-cta-btn:hover { background:linear-gradient(135deg,var(--blue-dark),#0d3fa0); }
+
+/* ══ STATS BAND ══ */
+.stats-band { background:var(--navy);padding:56px max(24px,5%); }
+.stats-inner { max-width:1200px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr); }
+.stat-item { padding:16px 32px;position:relative; }
+.stat-item:not(:last-child)::after { content:'';position:absolute;right:0;top:15%;bottom:15%;width:1px;background:rgba(255,255,255,0.08); }
+.stat-emoji { font-size:1.4rem;margin-bottom:10px; }
+.stat-number { font-family:'Syne',sans-serif;font-size:2.2rem;font-weight:900;color:var(--white);line-height:1;margin-bottom:6px; }
+.stat-number span { color:var(--blue); }
+.stat-label { font-size:0.82rem;color:#475569;font-weight:500; }
+
+/* ══ SECTIONS ══ */
+.section { padding:80px max(24px,5%); }
+.section-inner { max-width:1200px;margin:0 auto; }
+.eyebrow { display:flex;align-items:center;gap:8px;font-size:0.78rem;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:1px;margin-bottom:14px; }
+.eyebrow::before { content:'';width:24px;height:2px;background:var(--blue);border-radius:2px; }
+.section-title { font-family:'Syne',sans-serif;font-size:clamp(1.8rem,4vw,2.6rem);font-weight:900;letter-spacing:-1px;line-height:1.15;margin-bottom:14px; }
+.section-sub { color:var(--gray);font-size:1rem;line-height:1.8;max-width:520px;margin-bottom:48px; }
+
+/* Features */
+.features-section { background:var(--white); }
+.features-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:20px; }
+.feat-card { background:var(--gray-light);border-radius:var(--r-md);padding:28px;border:1.5px solid var(--gray-mid);transition:all 0.25s;position:relative;overflow:hidden; }
+.feat-card::before { content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--blue),var(--green));transform:scaleX(0);transform-origin:left;transition:transform 0.3s; }
+.feat-card:hover { transform:translateY(-6px);box-shadow:var(--shadow-lg);border-color:rgba(26,111,232,0.2);background:var(--white); }
+.feat-card:hover::before { transform:scaleX(1); }
+.feat-icon { width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;margin-bottom:18px; }
+.feat-title { font-family:'Syne',sans-serif;font-weight:800;font-size:1rem;margin-bottom:8px; }
+.feat-desc { font-size:0.875rem;color:var(--gray);line-height:1.7; }
+
+/* Multi stop */
+.ms-section { background:linear-gradient(160deg,#f0f5ff,#edf9f4);border-top:1px solid var(--gray-mid);border-bottom:1px solid var(--gray-mid); }
+.ms-inner { display:grid;grid-template-columns:1fr 1.1fr;gap:64px;align-items:center; }
+.ms-badge { display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#7c3aed,#4f46e5);color:var(--white);font-size:0.75rem;font-weight:800;padding:5px 14px;border-radius:50px;margin-bottom:16px;box-shadow:0 4px 14px rgba(124,58,237,0.3); }
+.ms-points { display:flex;flex-direction:column;gap:16px; }
+.ms-pt { display:flex;gap:14px;align-items:flex-start; }
+.ms-pt-ic { width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0; }
+.ms-pt-t { font-weight:700;font-size:0.92rem;color:var(--navy); }
+.ms-pt-d { font-size:0.83rem;color:var(--gray);margin-top:3px;line-height:1.6; }
+.rd-card { background:var(--white);border-radius:var(--r-lg);padding:28px;box-shadow:var(--shadow-lg);border:1.5px solid var(--gray-mid); }
+.rd-head { font-family:'Syne',sans-serif;font-weight:800;font-size:0.95rem;margin-bottom:22px;display:flex;align-items:center;gap:8px; }
+.rd-tl { display:flex;gap:16px; }
+.rd-spine { display:flex;flex-direction:column;align-items:center;padding-top:16px; }
+.rd-node { width:14px;height:14px;border-radius:50%;flex-shrink:0; }
+.rd-edge { width:2px;min-height:52px;border-radius:2px; }
+.rd-stops { flex:1;display:flex;flex-direction:column; }
+.rd-stop { background:var(--gray-light);border-radius:var(--r-sm);padding:13px 16px;margin-bottom:10px;border:1.5px solid var(--gray-mid);display:flex;align-items:center;gap:10px;transition:all 0.2s; }
+.rd-stop:hover { border-color:var(--blue);transform:translateX(4px); }
+.rd-stop:last-child { margin-bottom:0; }
+.rd-stop-name { font-weight:700;font-size:0.88rem; }
+.rd-stop-meta { font-size:0.75rem;color:var(--gray);margin-top:2px; }
+.rd-stop-tag { margin-left:auto;font-size:0.7rem;font-weight:700;padding:3px 10px;border-radius:50px;flex-shrink:0;white-space:nowrap; }
+.save-banner { background:linear-gradient(135deg,var(--green),#065f46);border-radius:var(--r-md);padding:16px 18px;margin-top:16px;display:flex;align-items:center;gap:12px;color:var(--white); }
+.sb-num { font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:900;line-height:1; }
+.sb-lbl { font-size:0.8rem;opacity:0.9;font-weight:600;margin-top:3px; }
+
+/* HIW */
+.hiw-section { background:var(--navy); }
+.hiw-steps { display:grid;grid-template-columns:repeat(3,1fr);gap:24px;position:relative; }
+.hiw-steps::before { content:'';position:absolute;top:34px;left:calc(16.6% + 24px);right:calc(16.6% + 24px);height:2px;background:linear-gradient(90deg,var(--blue),var(--green));z-index:0; }
+.hiw-step { background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:var(--r-md);padding:28px;transition:all 0.25s; }
+.hiw-step:hover { background:rgba(255,255,255,0.07);border-color:rgba(26,111,232,0.4);transform:translateY(-4px); }
+.hiw-num { width:54px;height:54px;border-radius:14px;background:linear-gradient(135deg,var(--blue),var(--blue-dark));display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:900;font-size:1.3rem;color:var(--white);margin-bottom:20px;box-shadow:0 6px 20px var(--blue-glow);position:relative;z-index:1; }
+.hiw-step-t { font-family:'Syne',sans-serif;font-weight:800;font-size:1rem;color:var(--white);margin-bottom:10px; }
+.hiw-step-d { font-size:0.875rem;color:#475569;line-height:1.7; }
+
+/* Safety */
+.safety-section { background:linear-gradient(160deg,#060f24,#0e1f3f); }
+.safety-inner { display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center; }
+.sf { display:flex;gap:14px;align-items:flex-start;margin-bottom:16px; }
+.sf-ic { width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;border:1px solid rgba(255,255,255,0.08); }
+.sf-t { font-weight:700;color:var(--white);font-size:0.92rem; }
+.sf-d { font-size:0.82rem;color:#475569;margin-top:3px;line-height:1.6; }
+.rider-cards { display:flex;flex-direction:column;gap:12px; }
+.rc-item { background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:var(--r-md);padding:16px 18px;display:flex;align-items:center;gap:14px;transition:all 0.2s; }
+.rc-item:hover { background:rgba(255,255,255,0.08);transform:translateX(4px); }
+.rc-av { width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.15rem;flex-shrink:0; }
+.rc-av-f { background:linear-gradient(135deg,#e8186d,#9d174d); }
+.rc-av-m { background:linear-gradient(135deg,#1a6fe8,#1250c4); }
+.rc-name { font-weight:700;color:var(--white);font-size:0.92rem; }
+.rc-meta { font-size:0.76rem;color:#475569;margin-top:2px; }
+.rc-badge { margin-left:auto;font-size:0.7rem;font-weight:700;padding:4px 11px;border-radius:50px;flex-shrink:0; }
+.rc-badge-v { background:rgba(14,169,106,0.18);color:#4ade80;border:1px solid rgba(74,222,128,0.25); }
+.rc-badge-w { background:rgba(232,24,109,0.15);color:#f472b6;border:1px solid rgba(244,114,182,0.25); }
+
+/* Testimonials */
+.testi-section { background:var(--white); }
+.testi-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:48px; }
+.testi-card { background:var(--gray-light);border-radius:var(--r-md);padding:28px;border:1.5px solid var(--gray-mid);transition:all 0.25s; }
+.testi-card:hover { transform:translateY(-4px);box-shadow:var(--shadow-lg); }
+.testi-stars { color:var(--gold);font-size:1rem;margin-bottom:16px;letter-spacing:2px; }
+.testi-text { font-size:0.9rem;color:var(--navy);line-height:1.8;margin-bottom:20px;font-style:italic; }
+.testi-author { display:flex;align-items:center;gap:10px; }
+.testi-av { width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0; }
+.testi-name { font-weight:700;font-size:0.875rem; }
+.testi-role { font-size:0.76rem;color:var(--gray);margin-top:1px; }
+
+/* CTA */
+.cta-wrap { padding:0 max(24px,5%) 80px; }
+.cta-box { max-width:1200px;margin:0 auto;background:linear-gradient(135deg,var(--navy),#0a2454);border-radius:var(--r-xl);padding:64px 56px;display:flex;align-items:center;justify-content:space-between;gap:32px;position:relative;overflow:hidden; }
+.cta-box::before { content:'';position:absolute;right:-100px;top:-100px;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle,rgba(26,111,232,0.2),transparent 70%); }
+.cta-box::after { content:'';position:absolute;left:-80px;bottom:-80px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(14,169,106,0.15),transparent 70%); }
+.cta-left { position:relative;z-index:1; }
+.cta-title { font-family:'Syne',sans-serif;font-size:2rem;font-weight:900;color:var(--white);letter-spacing:-0.8px;margin-bottom:10px; }
+.cta-sub { color:#94a3b8;font-size:0.97rem;line-height:1.7; }
+.cta-right { display:flex;gap:12px;flex-shrink:0;position:relative;z-index:1; }
+.btn-cta-g { display:inline-flex;align-items:center;color:var(--white);font-weight:700;font-size:0.95rem;padding:13px 24px;border-radius:var(--r-md);border:1.5px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);transition:all 0.2s;cursor:pointer; }
+.btn-cta-g:hover { background:rgba(255,255,255,0.12); }
+.btn-cta-p { display:inline-flex;align-items:center;gap:6px;background:var(--blue);color:var(--white);font-weight:800;font-size:0.95rem;padding:14px 28px;border-radius:var(--r-md);box-shadow:0 6px 20px var(--blue-glow);transition:all 0.2s;cursor:pointer;border:none; }
+.btn-cta-p:hover { background:var(--blue-dark);transform:translateY(-2px); }
+
+/* Footer */
+footer { background:#030a18;padding:60px max(24px,5%) 32px;border-top:1px solid rgba(255,255,255,0.04); }
+.footer-inner { max-width:1200px;margin:0 auto; }
+.footer-top { display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:40px;margin-bottom:52px; }
+.footer-logo { display:flex;align-items:center;gap:10px;margin-bottom:16px; }
+.footer-logo img { height:44px;width:auto; }
+.footer-logo-name { font-family:'Syne',sans-serif;font-weight:900;font-size:1.2rem;color:var(--white); }
+.footer-logo-name span { color:var(--blue); }
+.footer-desc { font-size:0.84rem;color:#334155;line-height:1.75;max-width:280px;margin-bottom:22px; }
+.footer-social { display:flex;gap:10px; }
+.social-lnk { width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;font-size:0.9rem;transition:all 0.2s; }
+.social-lnk:hover { background:rgba(26,111,232,0.2);border-color:rgba(26,111,232,0.4); }
+.footer-col-t { font-weight:700;color:var(--white);font-size:0.85rem;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:18px; }
+.footer-links { display:flex;flex-direction:column;gap:11px; }
+.footer-lnk { color:#334155;font-size:0.84rem;font-weight:500;transition:color 0.2s; }
+.footer-lnk:hover { color:#94a3b8; }
+.footer-bottom { border-top:1px solid rgba(255,255,255,0.05);padding-top:28px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap; }
+.footer-copy { font-size:0.8rem;color:#1e293b; }
+.footer-copy span { color:#334155; }
+.footer-credit { font-size:0.8rem;color:#1e293b; }
+.footer-credit strong { color:#6ee7c2; }
+
+/* Animations */
+.reveal { opacity:0;transform:translateY(24px);transition:opacity 0.6s ease,transform 0.6s ease; }
+.reveal.visible { opacity:1;transform:translateY(0); }
+
+/* ══ RESPONSIVE ══ */
+@media(max-width:1024px) {
+  .features-grid { grid-template-columns:repeat(2,1fr); }
+  .ms-inner,.safety-inner { grid-template-columns:1fr; }
+}
+@media(max-width:768px) {
+  .nav-links,.nav-actions { display:none; }
+  .mobile-menu-btn { display:flex; }
+  .hero-inner { grid-template-columns:1fr;gap:36px; }
+  .hero { padding:100px 24px 60px; }
+  .stats-inner { grid-template-columns:repeat(2,1fr); }
+  .stat-item:nth-child(2)::after { display:none; }
+  .features-grid { grid-template-columns:1fr; }
+  .hiw-steps { grid-template-columns:1fr; }
+  .hiw-steps::before { display:none; }
+  .testi-grid { grid-template-columns:1fr; }
+  .cta-box { flex-direction:column;align-items:flex-start;padding:40px 32px; }
+  .cta-right { width:100%; }
+  .footer-top { grid-template-columns:1fr 1fr; }
+  .footer-bottom { flex-direction:column;text-align:center; }
+  .modal-header { padding:24px 24px 0; }
+  .modal-tabs { margin:20px 24px 0; }
+  .modal-body { padding:16px 24px 24px; }
+  .form-grid { grid-template-columns:1fr; }
+  .form-group.span2 { grid-column:span 1; }
+  .role-selector { grid-template-columns:1fr 1fr; }
+}
+@media(max-width:480px) {
+  .hero-title { font-size:2rem; }
+  .hero-btns { flex-direction:column; }
+  .btn-hero-p,.btn-hero-o { width:100%;justify-content:center; }
+  .stats-inner { grid-template-columns:1fr 1fr; }
+  .stat-item { padding:16px 20px; }
+  .footer-top { grid-template-columns:1fr; }
+  .social-login { grid-template-columns:1fr; }
+  .cta-right { flex-direction:column; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+   AUTH MODAL
+══════════════════════════════════════ -->
+<div class="modal-overlay" id="authModal">
+  <div class="auth-modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+
+    <div class="modal-header">
+      <img class="modal-logo" src="data:image/webp;base64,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" alt="FuelShare"/>
+      <div class="modal-title-wrap">
+        <div class="modal-title">Welcome to <span style="color:var(--blue)">FuelShare</span></div>
+        <div class="modal-subtitle">Smart ride sharing for college students</div>
+      </div>
+    </div>
+
+    <div class="modal-tabs">
+      <div class="modal-tab active" onclick="switchAuthTab('login',this)">🔑 Log In</div>
+      <div class="modal-tab" onclick="switchAuthTab('signup',this)">✨ Sign Up</div>
+    </div>
+
+    <div class="modal-body">
+
+      <!-- ── LOGIN PANEL ── -->
+      <div class="form-panel active" id="loginPanel">
+        <div class="form-section-label">Your credentials</div>
+        <div class="form-grid full">
+          <div class="form-group">
+            <label class="form-label">Email Address <span>*</span></label>
+            <input class="form-input" type="email" placeholder="your@email.com"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password <span>*</span></label>
+            <div class="password-wrap">
+              <input class="form-input" type="password" id="loginPwd" placeholder="Enter your password"/>
+              <button class="password-toggle" onclick="togglePwd('loginPwd',this)">👁️</button>
+            </div>
+          </div>
+        </div>
+        <div style="text-align:right;margin-top:8px">
+          <a href="#" style="font-size:0.82rem;color:var(--blue);font-weight:600;">Forgot password?</a>
+        </div>
+        <div class="form-divider"><span>or continue with</span></div>
+        <div class="social-login">
+          <button class="btn-social">🇬 Google</button>
+          <button class="btn-social">📘 Facebook</button>
+        </div>
+        <button class="btn-submit" onclick="handleLogin()">
+          🔑 Log In to FuelShare
+        </button>
+        <div class="form-switch">
+          Don't have an account? <a onclick="switchAuthTab('signup', document.querySelectorAll('.modal-tab')[1])">Sign up free →</a>
+        </div>
+      </div>
+
+      <!-- ── SIGNUP PANEL ── -->
+      <div class="form-panel" id="signupPanel">
+
+        <!-- Role -->
+        <div class="form-section-label">I want to…</div>
+        <div class="role-selector">
+          <div class="role-option selected" id="role-rider" onclick="selectRole('rider')">
+            <div class="role-option-icon">🔍</div>
+            <div class="role-option-label">Find a Ride</div>
+            <div class="role-option-desc">I need rides to college</div>
+          </div>
+          <div class="role-option" id="role-driver" onclick="selectRole('driver')">
+            <div class="role-option-icon">🛵</div>
+            <div class="role-option-label">Offer Rides</div>
+            <div class="role-option-desc">I have a vehicle</div>
+          </div>
+        </div>
+
+        <!-- Personal Info -->
+        <div class="form-section-label">Personal Information</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Full Name <span>*</span></label>
+            <input class="form-input" type="text" placeholder="MD Amaan Nihal"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Age <span>*</span></label>
+            <input class="form-input" type="number" min="16" max="30" placeholder="e.g. 20"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone Number <span>*</span></label>
+            <input class="form-input" type="tel" placeholder="+91 98765 43210"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Gender <span>*</span></label>
+            <select class="form-select" id="genderSelect">
+              <option value="" disabled selected>Select gender</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+              <option value="other">Prefer not to say</option>
+            </select>
+          </div>
+          <div class="form-group span2">
+            <label class="form-label">Email Address <span>*</span></label>
+            <input class="form-input" type="email" placeholder="your@email.com"/>
+          </div>
+        </div>
+
+        <!-- College Info -->
+        <div class="form-section-label">College Information</div>
+        <div class="form-grid">
+          <div class="form-group span2">
+            <label class="form-label">College Name <span>*</span></label>
+            <input class="form-input" type="text" placeholder="Jyothishmathi Institute of Technology and Science"/>
+          </div>
+          <div class="form-group span2">
+            <label class="form-label">Student ID Card Number <span>*</span></label>
+            <input class="form-input" type="text" placeholder="e.g. SCK2024001"/>
+          </div>
+        </div>
+
+        <!-- Driver-only fields -->
+        <div class="conditional-fields" id="driverFields">
+          <div class="form-section-label">Vehicle & Licence Details</div>
+          <div class="form-grid">
+            <div class="form-group span2">
+              <label class="form-label">Driving Licence Number <span>*</span></label>
+              <input class="form-input" type="text" placeholder="e.g. AP1420120001234"/>
+            </div>
+            <div class="form-group span2">
+              <label class="form-label">Bike / Vehicle Number <span>*</span></label>
+              <input class="form-input" type="text" placeholder="e.g. TS 09 EZ 1234"/>
+            </div>
+          </div>
+        </div>
+
+        <!-- Women only toggle (show when female selected) -->
+        <div id="womenOnlyField" style="display:none;margin-top:8px">
+          <div class="checkbox-group">
+            <input type="checkbox" id="womenOnly"/>
+            <label class="checkbox-label" for="womenOnly">I prefer to ride only with women riders for safety (Women-Only mode)</label>
+          </div>
+        </div>
+
+        <!-- Password -->
+        <div class="form-section-label">Create Password</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Password <span>*</span></label>
+            <div class="password-wrap">
+              <input class="form-input" type="password" id="signupPwd" placeholder="Min. 8 characters"/>
+              <button class="password-toggle" onclick="togglePwd('signupPwd',this)">👁️</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Confirm Password <span>*</span></label>
+            <div class="password-wrap">
+              <input class="form-input" type="password" id="signupPwd2" placeholder="Repeat password"/>
+              <button class="password-toggle" onclick="togglePwd('signupPwd2',this)">👁️</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="checkbox-group" style="margin-top:12px">
+          <input type="checkbox" id="agreeTerms"/>
+          <label class="checkbox-label" for="agreeTerms">I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>. I confirm I am a registered college student.</label>
+        </div>
+
+        <button class="btn-submit" onclick="handleSignup()">
+          🎓 Create My FuelShare Account
+        </button>
+        <div class="form-switch">
+          Already have an account? <a onclick="switchAuthTab('login', document.querySelectorAll('.modal-tab')[0])">Log in →</a>
+        </div>
+      </div>
+
+      <!-- ── SUCCESS STATE ── -->
+      <div class="form-panel" id="successPanel">
+        <div class="success-state">
+          <div class="success-icon">🎉</div>
+          <div class="success-title">You're all set!</div>
+          <div class="success-desc">Welcome to FuelShare! Your account has been created successfully. Start finding or offering rides with verified students today.</div>
+          <button class="btn-submit" style="margin-top:24px" onclick="closeModal()">🚀 Start Using FuelShare</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+   NAVBAR
+══════════════════════════════════════ -->
+<nav class="navbar" id="navbar">
+  <div class="nav-inner">
+    <a href="#" class="nav-logo">
+      <img src="data:image/webp;base64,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" alt="FuelShare"/>
+      <div>
+        <div class="nav-logo-name">Fuel<span>Share</span></div>
+        <div class="nav-logo-tag">Share the Ride, Share the Fuel</div>
+      </div>
+    </a>
+    <div class="nav-links">
+      <a href="#features" class="nav-link">Features</a>
+      <a href="#multistop" class="nav-link">Multi-Stop</a>
+      <a href="#safety" class="nav-link">Safety</a>
+      <a href="#how" class="nav-link">How it Works</a>
+    </div>
+    <div class="nav-actions">
+      <button class="btn-nav-login" onclick="openModal('login')">Log in</button>
+      <button class="btn-nav-signup" onclick="openModal('signup')">Sign up free</button>
+      <!-- After login -->
+      <div class="user-avatar-btn" id="userAvatarBtn">
+        <div class="user-av" id="userAvatarIcon">A</div>
+        <span class="user-av-name" id="userAvatarName">Amaan</span>
+        <button class="logout-btn" onclick="handleLogout()">Sign out</button>
+      </div>
+    </div>
+    <button class="mobile-menu-btn" id="mobileMenuBtn">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+
+<!-- Mobile Nav -->
+<div class="mobile-nav" id="mobileNav">
+  <a href="#features" class="mobile-nav-link" onclick="closeMobileNav()">✨ Features</a>
+  <a href="#multistop" class="mobile-nav-link" onclick="closeMobileNav()">🗺️ Multi-Stop</a>
+  <a href="#safety" class="mobile-nav-link" onclick="closeMobileNav()">🛡️ Safety</a>
+  <a href="#how" class="mobile-nav-link" onclick="closeMobileNav()">❓ How it Works</a>
+  <div class="mobile-nav-actions">
+    <button class="btn-mobile-login" onclick="openModal('login');closeMobileNav()">Log in</button>
+    <button class="btn-mobile-signup" onclick="openModal('signup');closeMobileNav()">Sign up free</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+   HERO
+══════════════════════════════════════ -->
+<section class="hero">
+  <div class="hero-bg1"></div>
+  <div class="hero-bg2"></div>
+  <div class="hero-inner">
+    <div class="hero-left">
+      <div class="live-badge">
+        <div class="live-dot"></div>
+        Now live for college students
+      </div>
+      <h1 class="hero-title">The smarter way<br/>to <span class="gradient-text">commute</span><br/>to college</h1>
+      <p class="hero-sub">Connect with verified students heading your way. Split fuel costs, travel safely, and never miss a class again.</p>
+      <div class="hero-chips">
+        <div class="chip chip-g">🎓 Students Only</div>
+        <div class="chip chip-b">✅ ID Verified</div>
+        <div class="chip chip-p">👩 Women-Safe</div>
+        <div class="chip chip-v">🗺️ Multi-Stop</div>
+      </div>
+      <div class="hero-btns">
+        <button class="btn-hero-p" onclick="openModal('signup')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          Find a Ride
+        </button>
+        <button class="btn-hero-o" onclick="openModal('signup')">🛵 Offer a Ride</button>
+      </div>
+      <div class="trust-row">
+        <div class="trust-avs">
+          <div class="trust-av" style="background:linear-gradient(135deg,#1a6fe8,#1250c4)">👨</div>
+          <div class="trust-av" style="background:linear-gradient(135deg,#e8186d,#9d174d)">👩</div>
+          <div class="trust-av" style="background:linear-gradient(135deg,#0ea96a,#065f46)">👨</div>
+          <div class="trust-av" style="background:linear-gradient(135deg,#f59e0b,#d97706)">👩</div>
+        </div>
+        <div class="trust-text"><strong>1,800+ students</strong> already saving on fuel daily</div>
+      </div>
+    </div>
+
+    <div class="hero-right">
+      <div class="booking-card">
+        <div class="bc-tabs">
+          <div class="bc-tab active" onclick="switchBcTab('search',this)">🔍 Find a Ride</div>
+          <div class="bc-tab" onclick="switchBcTab('publish',this)">🛵 Offer a Ride</div>
+        </div>
+        <!-- SEARCH -->
+        <div class="bc-panel active" id="bc-search">
+          <div class="bc-field">
+            <div class="bc-dot"></div>
+            <div class="bc-fb"><div class="bc-lbl">Start Point</div><div class="bc-val ph">Where are you starting from?</div></div>
+            <button class="swap-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M7 16V4m0 0L3 8m4-4l4 4"/><path d="M17 8v12m0 0l4-4m-4 4l-4-4"/></svg></button>
+          </div>
+          <div class="bc-divider"></div>
+          <div class="bc-field">
+            <div class="bc-dot"></div>
+            <div class="bc-fb"><div class="bc-lbl">Destination</div><div class="bc-val ph">Your college or destination…</div></div>
+          </div>
+          <div class="bc-divider"></div>
+          <div class="bc-field">
+            <div class="bc-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+            <div class="bc-fb"><div class="bc-val">Today</div></div>
+          </div>
+          <div class="bc-divider"></div>
+          <div class="bc-field">
+            <div class="bc-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div>
+            <div class="bc-fb"><div class="bc-val">1 passenger</div></div>
+          </div>
+          <button class="bc-cta-btn" onclick="openModal('signup')">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+            Search Rides
+          </button>
+        </div>
+        <!-- PUBLISH -->
+        <div class="bc-panel" id="bc-publish">
+          <div class="bc-field">
+            <div class="bc-dot on"></div>
+            <div class="bc-fb"><div class="bc-lbl">Start Point</div><div class="bc-val ph">Where are you starting from?</div></div>
+            <button class="swap-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M7 16V4m0 0L3 8m4-4l4 4"/><path d="M17 8v12m0 0l4-4m-4 4l-4-4"/></svg></button>
+          </div>
+          <div class="bc-divider"></div>
+          <div class="bc-field">
+            <div class="bc-dot on"></div>
+            <div class="bc-fb"><div class="bc-lbl">Destination</div><div class="bc-val ph">Your final destination…</div></div>
+          </div>
+          <div class="bc-divider"></div>
+          <div class="stops-box">
+            <div class="stops-head">🗺️ Add Stops Along Route <span class="new-tag">NEW</span></div>
+            <div id="stopsContainer"></div>
+            <button class="add-stop-btn" onclick="addStop()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Add a stop (college / area)
+            </button>
+          </div>
+          <div class="route-preview-box" id="routePreview"></div>
+          <div class="bc-divider"></div>
+          <div class="bc-field">
+            <div class="bc-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+            <div class="bc-fb"><div class="bc-val">Today</div></div>
+          </div>
+          <div class="bc-divider"></div>
+          <div class="bc-field">
+            <div class="bc-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div>
+            <div class="bc-fb"><div class="bc-val">1 seat available</div></div>
+          </div>
+          <button class="bc-cta-btn" onclick="openModal('signup')">🛵 Publish a Ride</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats-band">
+  <div class="stats-inner">
+    <div class="stat-item reveal"><div class="stat-emoji">🛵</div><div class="stat-number">2,400<span>+</span></div><div class="stat-label">Rides shared monthly</div></div>
+    <div class="stat-item reveal" style="transition-delay:0.1s"><div class="stat-emoji">💸</div><div class="stat-number">₹18<span>L+</span></div><div class="stat-label">Total fuel costs saved</div></div>
+    <div class="stat-item reveal" style="transition-delay:0.2s"><div class="stat-emoji">👩‍🎓</div><div class="stat-number">1,800<span>+</span></div><div class="stat-label">Verified student riders</div></div>
+    <div class="stat-item reveal" style="transition-delay:0.3s"><div class="stat-emoji">⭐</div><div class="stat-number">4.9<span>/5</span></div><div class="stat-label">Average rider rating</div></div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section class="section features-section" id="features">
+  <div class="section-inner">
+    <div class="eyebrow reveal">Why FuelShare</div>
+    <div class="section-title reveal">Everything students need<br/>to commute smarter</div>
+    <div class="section-sub reveal">Built from real-world student commuting problems — affordable, verified, and genuinely safe.</div>
+    <div class="features-grid">
+      <div class="feat-card reveal"><div class="feat-icon" style="background:var(--blue-light)">🎓</div><div class="feat-title">Students-Only Network</div><div class="feat-desc">Every user registers with a valid college student ID. No outsiders — only your trusted campus community.</div></div>
+      <div class="feat-card reveal" style="transition-delay:0.1s"><div class="feat-icon" style="background:var(--green-light)">💸</div><div class="feat-title">Split Fuel Costs Fairly</div><div class="feat-desc">Fuel expenses divided proportionally by distance. Save hundreds of rupees every single month.</div></div>
+      <div class="feat-card reveal" style="transition-delay:0.2s"><div class="feat-icon" style="background:var(--pink-light)">👩</div><div class="feat-title">Women-Safe Rides</div><div class="feat-desc">Female students filter to book exclusively with verified women riders for a safe daily commute.</div></div>
+      <div class="feat-card reveal" style="transition-delay:0.3s"><div class="feat-icon" style="background:#f5f3ff">🗺️</div><div class="feat-title">Multi-Stop Routes</div><div class="feat-desc">Drivers add multiple stops so students from different areas can all share one efficient ride.</div></div>
+      <div class="feat-card reveal" style="transition-delay:0.4s"><div class="feat-icon" style="background:#fffbeb">⚡</div><div class="feat-title">Beat the Bus</div><div class="feat-desc">No crowded, late buses. Reach college on time with a verified student rider going your exact way.</div></div>
+      <div class="feat-card reveal" style="transition-delay:0.5s"><div class="feat-icon" style="background:#f0f5ff">📍</div><div class="feat-title">Live Ride Tracking</div><div class="feat-desc">Share your real-time location with family or friends during every ride. Safety always first.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- MULTI STOP -->
+<section class="section ms-section" id="multistop">
+  <div class="section-inner">
+    <div class="ms-inner">
+      <div class="reveal">
+        <div class="ms-badge">✨ New Feature</div>
+        <div class="section-title">Multi-Stop<br/>Ride Option</div>
+        <div class="section-sub" style="margin-bottom:28px">Drivers add multiple pickup points along their route — connecting more students, saving more fuel, reducing traffic.</div>
+        <div class="ms-points">
+          <div class="ms-pt"><div class="ms-pt-ic" style="background:var(--blue-light)">📍</div><div><div class="ms-pt-t">Add stops while posting a ride</div><div class="ms-pt-d">Add colleges or areas as stops between your start and final destination.</div></div></div>
+          <div class="ms-pt"><div class="ms-pt-ic" style="background:var(--green-light)">👥</div><div><div class="ms-pt-t">More students, bigger savings</div><div class="ms-pt-d">Students at each stop request to join. Driver accepts based on seat availability.</div></div></div>
+          <div class="ms-pt"><div class="ms-pt-ic" style="background:#f5f3ff">🌱</div><div><div class="ms-pt-t">Fewer vehicles, greener campus</div><div class="ms-pt-d">One ride serving multiple colleges = less traffic, less pollution, better commute.</div></div></div>
+        </div>
+      </div>
+      <div class="rd-card reveal" style="transition-delay:0.15s">
+        <div class="rd-head">🗺️ Example multi-stop route</div>
+        <div class="rd-tl">
+          <div class="rd-spine">
+            <div class="rd-node" style="background:#0ea96a;box-shadow:0 0 0 4px #dcfce7"></div>
+            <div class="rd-edge" style="background:linear-gradient(#0ea96a,#1a6fe8)"></div>
+            <div class="rd-node" style="background:#1a6fe8;box-shadow:0 0 0 4px #e8f1fd"></div>
+            <div class="rd-edge" style="background:linear-gradient(#1a6fe8,#7c3aed)"></div>
+            <div class="rd-node" style="background:#7c3aed;box-shadow:0 0 0 4px #f5f3ff"></div>
+            <div class="rd-edge" style="background:linear-gradient(#7c3aed,#ef4444)"></div>
+            <div class="rd-node" style="background:#ef4444;box-shadow:0 0 0 4px #fee2e2"></div>
+          </div>
+          <div class="rd-stops">
+            <div class="rd-stop"><div><div class="rd-stop-name">Hussainpura</div><div class="rd-stop-meta">Start · 7:30 AM</div></div><div class="rd-stop-tag" style="background:var(--green-light);color:var(--green)">🚦 Start</div></div>
+            <div class="rd-stop"><div><div class="rd-stop-name">Jyothishmathi Institute of Technology and Science, Kondapur</div><div class="rd-stop-meta">Stop 1 · 3 students boarding</div></div><div class="rd-stop-tag" style="background:var(--blue-light);color:var(--blue)">📍 Stop 1</div></div>
+            <div class="rd-stop"><div><div class="rd-stop-name">Narayana College, Miyapur</div><div class="rd-stop-meta">Stop 2 · 2 students boarding</div></div><div class="rd-stop-tag" style="background:#f5f3ff;color:#7c3aed">📍 Stop 2</div></div>
+            <div class="rd-stop"><div><div class="rd-stop-name">Main College Campus</div><div class="rd-stop-meta">Final · 8:30 AM</div></div><div class="rd-stop-tag" style="background:#fee2e2;color:#ef4444">🏁 End</div></div>
+          </div>
+        </div>
+        <div class="save-banner"><div><div class="sb-num">₹8,400</div><div class="sb-lbl">total saved this month · 6 students · 1 ride</div></div><span style="font-size:2rem;margin-left:auto">🌱</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section hiw-section" id="how">
+  <div class="section-inner">
+    <div class="eyebrow reveal" style="color:#6ee7c2"><span style="background:#6ee7c2;width:24px;height:2px;border-radius:2px;display:inline-block"></span> Simple Process</div>
+    <div class="section-title reveal" style="color:var(--white)">How FuelShare works</div>
+    <div class="section-sub reveal" style="color:#475569;margin-bottom:48px">From sign-up to your first shared ride in just minutes</div>
+    <div class="hiw-steps">
+      <div class="hiw-step reveal"><div class="hiw-num">01</div><div class="hiw-step-t">Register as a Student</div><div class="hiw-step-d">Sign up with your college ID, driving licence, and vehicle number. Only real students can join.</div></div>
+      <div class="hiw-step reveal" style="transition-delay:0.15s"><div class="hiw-num">02</div><div class="hiw-step-t">Find or Publish a Ride</div><div class="hiw-step-d">Search for rides on your route or publish your own with multi-stops. Filter by time, gender, price.</div></div>
+      <div class="hiw-step reveal" style="transition-delay:0.3s"><div class="hiw-num">03</div><div class="hiw-step-t">Ride & Split the Fuel</div><div class="hiw-step-d">Fuel cost divided fairly between all passengers. Save money while helping classmates commute safely.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- SAFETY -->
+<section class="section safety-section" id="safety">
+  <div class="section-inner">
+    <div class="safety-inner">
+      <div>
+        <div class="eyebrow reveal" style="color:#6ee7c2"><span style="background:#6ee7c2;width:24px;height:2px;border-radius:2px;display:inline-block"></span> Safety First</div>
+        <div class="section-title reveal" style="color:var(--white)">Built for every student,<br/>especially women</div>
+        <p class="reveal" style="color:#475569;font-size:0.97rem;line-height:1.8;margin-bottom:28px">Safety is our foundation. Every design decision prioritises student wellbeing and comfort.</p>
+        <div>
+          <div class="sf reveal"><div class="sf-ic">🆔</div><div><div class="sf-t">Verified Student IDs</div><div class="sf-d">Every user authenticates with a valid college enrollment ID before joining.</div></div></div>
+          <div class="sf reveal" style="transition-delay:0.1s"><div class="sf-ic">👩</div><div><div class="sf-t">Women-Only Ride Filter</div><div class="sf-d">Female students ride exclusively with verified women drivers. Zero compromise.</div></div></div>
+          <div class="sf reveal" style="transition-delay:0.2s"><div class="sf-ic">🚗</div><div><div class="sf-t">Vehicle Registration Check</div><div class="sf-d">All drivers register their vehicle number and driving licence before offering rides.</div></div></div>
+          <div class="sf reveal" style="transition-delay:0.3s"><div class="sf-ic">📍</div><div><div class="sf-t">Live Ride Tracking</div><div class="sf-d">Share your real-time location with trusted family or friends during every ride.</div></div></div>
+        </div>
+      </div>
+      <div class="reveal" style="transition-delay:0.15s">
+        <div style="color:#475569;font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:16px">Verified riders near you</div>
+        <div class="rider-cards">
+          <div class="rc-item"><div class="rc-av rc-av-f">👩</div><div><div class="rc-name">Sneha Patel</div><div class="rc-meta">Honda Activa · 2nd Year · ⭐ 4.9</div></div><span class="rc-badge rc-badge-w">👩 Women Only</span></div>
+          <div class="rc-item"><div class="rc-av rc-av-m">👨</div><div><div class="rc-name">Kiran Reddy</div><div class="rc-meta">TVS Jupiter · 3rd Year · ⭐ 4.8</div></div><span class="rc-badge rc-badge-v">✅ Verified</span></div>
+          <div class="rc-item"><div class="rc-av rc-av-f">👩</div><div><div class="rc-name">Anjali Nair</div><div class="rc-meta">Honda Dio · 1st Year · ⭐ 5.0</div></div><span class="rc-badge rc-badge-w">👩 Women Only</span></div>
+          <div class="rc-item"><div class="rc-av rc-av-m">👨</div><div><div class="rc-name">Arjun Reddy</div><div class="rc-meta">Royal Enfield · 3rd Year · ⭐ 4.7</div></div><span class="rc-badge rc-badge-v">✅ Verified</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="section testi-section">
+  <div class="section-inner">
+    <div class="eyebrow reveal">Student Stories</div>
+    <div class="section-title reveal">What students say<br/>about FuelShare</div>
+    <div class="testi-grid">
+      <div class="testi-card reveal"><div class="testi-stars">★★★★★</div><div class="testi-text">"I used to spend ₹4,000 a month on autos. Now I share a ride and spend just ₹800. FuelShare literally changed my college life."</div><div class="testi-author"><div class="testi-av" style="background:linear-gradient(135deg,#1a6fe8,#1250c4)">👨</div><div><div class="testi-name">Mohammed Irfan</div><div class="testi-role">2nd Year · Jyothishmathi Institute of Technology and Science College</div></div></div></div>
+      <div class="testi-card reveal" style="transition-delay:0.1s"><div class="testi-stars">★★★★★</div><div class="testi-text">"The women-only filter gives me peace of mind. I book with Sneha every morning and my parents are completely comfortable."</div><div class="testi-author"><div class="testi-av" style="background:linear-gradient(135deg,#e8186d,#9d174d)">👩</div><div><div class="testi-name">Fatima Begum</div><div class="testi-role">1st Year · Narayana College</div></div></div></div>
+      <div class="testi-card reveal" style="transition-delay:0.2s"><div class="testi-stars">★★★★★</div><div class="testi-text">"The multi-stop feature is genius. I pick up 3 classmates on my route and we all split petrol. Perfect for everyone."</div><div class="testi-author"><div class="testi-av" style="background:linear-gradient(135deg,#0ea96a,#065f46)">👨</div><div><div class="testi-name">Kiran Reddy</div><div class="testi-role">3rd Year Driver · TVS Jupiter</div></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<div class="cta-wrap">
+  <div class="cta-box reveal">
+    <div class="cta-left">
+      <div class="cta-title">Ready to ride smarter?</div>
+      <div class="cta-sub">Join 1,800+ verified students already saving on fuel every day.</div>
+    </div>
+    <div class="cta-right">
+      <button class="btn-cta-g" onclick="openModal('login')">Log in</button>
+      <button class="btn-cta-p" onclick="openModal('signup')">Get started free →</button>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div>
+        <div class="footer-logo"><img src="data:image/webp;base64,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" alt="FuelShare"/><div class="footer-logo-name">Fuel<span>Share</span></div></div>
+        <div class="footer-desc">A smarter, safer, and cost-effective ride-sharing platform built exclusively for college students across India.</div>
+        <div class="footer-social">
+          <a class="social-lnk" href="#">📘</a>
+          <a class="social-lnk" href="#">📸</a>
+          <a class="social-lnk" href="#">🐦</a>
+          <a class="social-lnk" href="#">💼</a>
+        </div>
+      </div>
+      <div>
+        <div class="footer-col-t">Platform</div>
+        <div class="footer-links">
+          <a class="footer-lnk" href="#">Find a Ride</a>
+          <a class="footer-lnk" href="#">Offer a Ride</a>
+          <a class="footer-lnk" href="#">Multi-Stop Rides</a>
+          <a class="footer-lnk" href="#">How it Works</a>
+        </div>
+      </div>
+      <div>
+        <div class="footer-col-t">Safety</div>
+        <div class="footer-links">
+          <a class="footer-lnk" href="#">Verification Process</a>
+          <a class="footer-lnk" href="#">Women's Safety</a>
+          <a class="footer-lnk" href="#">Live Tracking</a>
+          <a class="footer-lnk" href="#">Community Guidelines</a>
+        </div>
+      </div>
+      <div>
+        <div class="footer-col-t">Company</div>
+        <div class="footer-links">
+          <a class="footer-lnk" href="#">About</a>
+          <a class="footer-lnk" href="#">Contact</a>
+          <a class="footer-lnk" href="#">Privacy Policy</a>
+          <a class="footer-lnk" href="#">Terms of Service</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="footer-copy">© 2025 FuelShare. <span>All rights reserved.</span></div>
+      <div class="footer-credit">Designed &amp; built by <strong>MD Amaan Nihal</strong></div>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ══ MODAL ══
+function openModal(tab) {
+  document.getElementById('authModal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  if (tab) {
+    const idx = tab === 'signup' ? 1 : 0;
+    const tabs = document.querySelectorAll('.modal-tab');
+    switchAuthTab(tab, tabs[idx]);
+  }
+}
+function closeModal() {
+  document.getElementById('authModal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.getElementById('authModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+function switchAuthTab(tab, el) {
+  document.querySelectorAll('.modal-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.form-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(tab + 'Panel').classList.add('active');
+}
+
+// ══ ROLE SELECTOR ══
+let currentRole = 'rider';
+function selectRole(role) {
+  currentRole = role;
+  document.getElementById('role-rider').classList.toggle('selected', role === 'rider');
+  document.getElementById('role-driver').classList.toggle('selected', role === 'driver');
+  const df = document.getElementById('driverFields');
+  df.classList.toggle('show', role === 'driver');
+  df.style.display = role === 'driver' ? 'contents' : 'none';
+}
+// Init driver fields hidden
+document.getElementById('driverFields').style.display = 'none';
+
+// ══ GENDER — women-only field ══
+document.getElementById('genderSelect').addEventListener('change', function() {
+  document.getElementById('womenOnlyField').style.display = this.value === 'female' ? 'block' : 'none';
+});
+
+// ══ PASSWORD TOGGLE ══
+function togglePwd(id, btn) {
+  const inp = document.getElementById(id);
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+  btn.textContent = inp.type === 'password' ? '👁️' : '🙈';
+}
+
+// ══ LOGIN HANDLER ══
+function handleLogin() {
+  document.querySelectorAll('.form-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('successPanel').classList.add('active');
+  // Show user avatar in nav
+  setTimeout(() => {
+    document.querySelector('.btn-nav-login').style.display = 'none';
+    document.querySelector('.btn-nav-signup').style.display = 'none';
+    document.getElementById('userAvatarBtn').style.display = 'flex';
+  }, 400);
+}
+
+// ══ SIGNUP HANDLER ══
+function handleSignup() {
+  if (!document.getElementById('agreeTerms').checked) {
+    alert('Please agree to the Terms of Service to continue.');
+    return;
+  }
+  document.querySelectorAll('.form-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('successPanel').classList.add('active');
+  setTimeout(() => {
+    document.querySelector('.btn-nav-login').style.display = 'none';
+    document.querySelector('.btn-nav-signup').style.display = 'none';
+    document.getElementById('userAvatarBtn').style.display = 'flex';
+  }, 400);
+}
+
+// ══ LOGOUT ══
+function handleLogout() {
+  document.getElementById('userAvatarBtn').style.display = 'none';
+  document.querySelector('.btn-nav-login').style.display = '';
+  document.querySelector('.btn-nav-signup').style.display = '';
+}
+
+// ══ NAVBAR ══
+window.addEventListener('scroll', () => {
+  document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 20);
+});
+
+// ══ MOBILE MENU ══
+document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+  document.getElementById('mobileNav').classList.toggle('open');
+});
+function closeMobileNav() { document.getElementById('mobileNav').classList.remove('open'); }
+
+// ══ BOOKING CARD TABS ══
+function switchBcTab(mode, el) {
+  document.querySelectorAll('.bc-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.bc-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('bc-' + mode).classList.add('active');
+}
+
+// ══ MULTI STOP ══
+let sc = 0;
+const scColors = [
+  {bg:'#e8f1fd',color:'#1a6fe8',dot:'#1a6fe8'},
+  {bg:'#f5f3ff',color:'#7c3aed',dot:'#7c3aed'},
+  {bg:'#fffbeb',color:'#d97706',dot:'#f59e0b'},
+  {bg:'#fdf0f6',color:'#e8186d',dot:'#e8186d'},
+];
+function addStop() {
+  sc++;
+  const id = 'stop' + sc;
+  const c = document.getElementById('stopsContainer');
+  const d = document.createElement('div');
+  d.className = 'stop-row'; d.id = 'srow' + id;
+  d.innerHTML = `
+    <div class="stop-node"><div class="stop-circle"></div><div class="stop-line"></div></div>
+    <input class="stop-input" id="${id}" type="text" placeholder="Enter college or area…" oninput="updateRoutePreview()"/>
+    <button class="remove-stop-btn" onclick="removeStop('srow${id}')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>`;
+  c.appendChild(d);
+  document.getElementById(id).focus();
+  updateRoutePreview();
+}
+function removeStop(rowId) {
+  const el = document.getElementById(rowId);
+  if (el) { el.style.opacity='0'; el.style.transition='opacity 0.2s'; setTimeout(()=>{el.remove();updateRoutePreview();},200); }
+}
+function updateRoutePreview() {
+  const inputs = document.querySelectorAll('.stop-input');
+  const box = document.getElementById('routePreview');
+  if (!inputs.length) { box.classList.remove('show'); return; }
+  box.classList.add('show');
+  let h = '<div class="rp-head">📍 Route preview</div>';
+  h += `<div class="rp-row"><div class="rp-dot" style="background:#0ea96a"></div><span class="rp-lt" style="margin-left:8px">Start Point</span><span class="rp-badge" style="background:var(--green-light);color:var(--green)">Start</span></div>`;
+  inputs.forEach((inp,i) => {
+    const v = inp.value.trim() || ('Stop '+(i+1));
+    const col = scColors[i%scColors.length];
+    h += `<div class="rp-row"><div class="rp-vline" style="margin-left:3px"></div></div>`;
+    h += `<div class="rp-row"><div class="rp-dot" style="background:${col.dot}"></div><span class="rp-lt" style="margin-left:8px">${v}</span><span class="rp-badge" style="background:${col.bg};color:${col.color}">Stop ${i+1}</span></div>`;
+  });
+  h += `<div class="rp-row"><div class="rp-vline" style="margin-left:3px"></div></div>`;
+  h += `<div class="rp-row"><div class="rp-dot" style="background:#ef4444"></div><span class="rp-lt" style="margin-left:8px">Destination</span><span class="rp-badge" style="background:#fee2e2;color:#ef4444">End</span></div>`;
+  box.innerHTML = h;
+}
+
+// ══ SCROLL REVEAL ══
+const revealObserver = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.12 });
+document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+</script>
+</body>
+</html>
